@@ -3,19 +3,19 @@ import { test } from 'node:test';
 import { TIMING } from '../src/core/config.js';
 import { closenessAt, formatMetres, gradeFor, multiplierAt, pointsFor, streakOf } from '../src/core/scoring.js';
 
-test('the multiplier rises evenly from 1 to 3 over 3.25 seconds and stops there', () => {
+test('the multiplier rises evenly from 1 to 3 over 4.1 seconds and stops there', () => {
   assert.equal(multiplierAt(0), 1);
-  assert.equal(multiplierAt(1.625), 2);
-  assert.equal(multiplierAt(3.25), 3);
+  assert.equal(multiplierAt(2.05), 2);
+  assert.equal(multiplierAt(4.1), 3);
   assert.equal(multiplierAt(9), 3);
   assert.equal(multiplierAt(-1), 1);
 });
 
 test('a glimpse sends the multiplier back to 1x, and it climbs again once the clouds close', () => {
-  assert.equal(multiplierAt(1.625, 2), 2);
+  assert.equal(multiplierAt(2.05, 3), 2);
   assert.equal(multiplierAt(2, 2), 1);
   assert.equal(multiplierAt(2.2, 2), 1);
-  assert.ok(Math.abs(multiplierAt(2 + TIMING.glimpse + 1.625, 2) - 2) < 1e-9);
+  assert.ok(Math.abs(multiplierAt(2 + TIMING.glimpse + 2.05, 2) - 2) < 1e-9);
 });
 
 test('closeness is full within 60 px, nothing beyond 120 px, and even between', () => {

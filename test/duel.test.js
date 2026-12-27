@@ -381,6 +381,6 @@ test('the game for one is dealt the rounds it always was for a seed', () => {
   const told = rounds.map(({ runners, target, glimpseAt }) => [
     runners.length, target, glimpseAt === null ? null : Number(glimpseAt.toFixed(4)), Math.round(runnerAt(runners[target], 5).x),
   ]);
-  assert.deepEqual(told, [[1, 0, null, 619], [1, 0, null, 732], [1, 0, 2.6102, 868], [1, 0, 4.2646, 456], [2, 0, 3.8928, 941], [3, 0, 2.2192, 1197]]);
+  assert.deepEqual(told, [[1, 0, null, 744], [1, 0, null, 887], [1, 0, 3.8584, 722], [1, 0, 6.0788, 598], [2, 1, 5.5798, 1030], [3, 1, 3.3337, 497]]);
   assert.equal(startPlay(1).duel, null);
 });

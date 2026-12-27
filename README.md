@@ -29,7 +29,7 @@ An entry for the Event Mini Game category of the Sky's The Limit 2026 hackathon,
 | Asked for | Where it is |
 |---|---|
 | A full loop: start, play, a clear score | One tap starts it, with no registration. A practice round for those who want it, six levels, then one large score, its rank, its place today and the best call. |
-| Under three minutes a play | 80 seconds from the first call to the score, plus three letters for the board. Two players: 73 seconds, no letters. The practice round comes on top and goes at the player's own pace. [Measured](results/browser.md). |
+| Under three minutes a play | 86 seconds from the first call to the score, plus three letters for the board. Two players: 73 seconds, no letters. The practice round comes on top and goes at the player's own pace. [Measured](results/browser.md). |
 | Simple controls | One tap a level, by mouse or by finger. Nothing to hold or drag, and Pip teaches it. Tap too early and it says "Wait for the clouds". |
 | A clean reset for the next player | Automatic from every state, including when someone walks off in the middle. Checked after every play of the [soak](results/soak.md). |
 | Responsive under sustained use | Hundreds of plays, with frame times and memory: [sped up, ten games at a time](results/soak.md) and [one game at booth speed](results/soak-booth-speed.md). |
@@ -70,7 +70,7 @@ One button on the start screen, one mouse or one touchscreen, about 75 seconds, 
 | ![The sign says: Player 2, your turn. Player 1 is marked Locked in](docs/screenshots/two-change.png) | ![Two numbered pins on the court, and a line for each call with its points](docs/screenshots/two-reveal.png) | ![The winner in large letters, the lead, and both scores](docs/screenshots/two-winner.png) |
 
 - **Copying does not help.** The runner has moved on by the time the second player calls, and the first call is never drawn before both are in.
-- **Neither seat has an edge.** Over 20,000 simulated duels between equal players at each of three skill levels, player 1 won 50.0% to 50.4%, about what chance alone would give. [The figures](results/duel.md).
+- **Neither seat has an edge.** Over 20,000 simulated duels between equal players at each of three skill levels, player 1 won 50.3% to 50.6%, about what chance alone would give. [The figures](results/duel.md).
 - **The crowd follows both.** It sees whose turn it is, stays under cloud through both calls, and still learns the answer before the players do.
 - **Walk off and it copes.** If one leaves, the other can finish. If both leave, it warns and starts again.
 
@@ -111,9 +111,9 @@ Every number here comes from a file in [`results/`](results), next to the comman
 | Can the crowd screen give the answer away? | `npm run browser` | No. A robot read 125 messages and 474 frames before the lock and found nothing; the crowd was then told within 10 ms. With two players, 70 messages and 839 frames, and nothing until the second call was in. |
 | Does it work on my screen? | `npm run browser` | The same robot played it to the end at eleven window sizes, from a 360 × 560 phone to 1920 × 1080, and turned the screen in the middle of a round, once alone and once as two players, and went through the practice round at each. Nothing was cut off and no button was under 44 pixels. All 172 checks pass, offline play and touch included. |
 | Does it survive a day at a booth? | `npm run soak` | 600 plays, 216 of them for two, ten games at a time and sped up, with 0 faults: every one left a clean machine for the next person, and memory settled at 2.5 MB. Then [half an hour at booth speed](results/soak-booth-speed.md): 23 plays, 0 faults, and a middle frame time of 10 ms. An earlier run found a bug that every other check had missed: [the story](AI_SHOWCASE.md#4-a-robot-stood-in-the-queue-and-found-the-last-bug). |
-| Is it fair to both of two players? | `npm run duel` | Yes, for simulated ones: equal players won 50.0% to 50.4% of 20,000 duels from seat 1, and a better player won about as often from either seat (83.0% and 82.2%, or 88.6% and 88.2%). |
-| Is there a trick that beats paying attention? | `npm run policy` | No simple rule did. For the average simulated player, judging each call scored 9% more than the best fixed delay, 7% more than always waiting and 36% more than calling at once. |
-| Do some people get an easier layout? | `npm run fairness` | Over 5,000 generated layouts, where the runners go moves the average simulated player's score by 1.0%. When the glimpse comes matters more: 7.3% with both. That part is the gamble. |
+| Is it fair to both of two players? | `npm run duel` | Yes, for simulated ones: equal players won 50.3% to 50.6% of 20,000 duels from seat 1, and a better player won about as often from either seat (84.0% and 83.8%, or 88.6% and 88.5%). |
+| Is there a trick that beats paying attention? | `npm run policy` | No simple rule did. For the average simulated player, judging each call scored 7% more than the best fixed delay, 7% more than always waiting and 38% more than calling at once. |
+| Do some people get an easier layout? | `npm run fairness` | Over 5,000 generated layouts, where the runners go moves the average simulated player's score by 1.0%. When the glimpse comes matters more: 7.1% with both. That part is the gamble. |
 
 The players in the policy, fairness and two-player tests are **simulated**. They earned their keep before anyone played: they exposed two lazy ways to win in the early rules, and both were [designed out](docs/design.md#changed-while-building). How they work and what each test does and does not show is in [the evidence notes](docs/evidence.md).
 

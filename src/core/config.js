@@ -34,7 +34,7 @@ export const SCORING = Object.freeze({
   multiplierStart: 1,
   multiplierEnd: 3,
   /** Seconds to climb from start to end. A glimpse starts the climb again. */
-  multiplierTime: 3.25,
+  multiplierTime: 4.1,
   /** Within this many pixels a call is Dead on, and earns the bonus on top. */
   deadOn: 20,
   bonus: 50,
@@ -45,7 +45,7 @@ export const SCORING = Object.freeze({
 });
 
 /** When the clouds may part, in seconds after they close. A late one is the price of holding out too long. */
-export const GLIMPSE_WINDOW = Object.freeze({ earliest: 1.3, latest: 5.1 });
+export const GLIMPSE_WINDOW = Object.freeze({ earliest: 2.1, latest: 7.2 });
 
 /**
  * @typedef {object} RoundSpec
@@ -63,12 +63,12 @@ export const GLIMPSE_WINDOW = Object.freeze({ earliest: 1.3, latest: 5.1 });
 
 /** Each round adds something to the one before. @type {readonly RoundSpec[]} */
 export const ROUNDS = Object.freeze([
-  { name: 'First flight', hint: 'Keep track of the runner', tip: 'Once the clouds close, tap where it is', speed: 123, cover: 5.2, runners: 1, turn: false, glimpse: false, weight: 1 },
-  { name: 'Rush hour', hint: 'Faster. Waiting pays more', tip: 'Faster now. Waiting pays up to 3 times', speed: 146, cover: 5.65, runners: 1, turn: false, glimpse: false, weight: 1 },
-  { name: 'Peekaboo', hint: 'The clouds may open for a moment', tip: 'Clouds may open. A look restarts the multiplier', speed: 146, cover: 5.65, runners: 1, turn: false, glimpse: true, weight: 1 },
-  { name: 'Tower turn', hint: 'Runners turn at towers', tip: 'They turn at the tower, under the clouds', speed: 146, cover: 5.65, runners: 1, turn: true, glimpse: true, weight: 1 },
-  { name: 'Double trouble', hint: 'Watch both. We ask for one', tip: 'Watch both. You learn which one too late', speed: 138, cover: 5.65, runners: 2, turn: true, glimpse: true, weight: 1 },
-  { name: 'Grand finale', hint: 'Three runners, double points', speed: 123, cover: 5.65, runners: 3, turn: true, glimpse: true, weight: 2 },
+  { name: 'First flight', hint: 'Keep track of the runner', tip: 'Once the clouds close, tap where it is', speed: 97, cover: 7.5, runners: 1, turn: false, glimpse: false, weight: 1 },
+  { name: 'Rush hour', hint: 'Faster. Waiting pays more', tip: 'Faster now. Waiting pays up to 3 times', speed: 115, cover: 8, runners: 1, turn: false, glimpse: false, weight: 1 },
+  { name: 'Peekaboo', hint: 'The clouds may open for a moment', tip: 'Clouds may open. A look restarts the multiplier', speed: 115, cover: 8, runners: 1, turn: false, glimpse: true, weight: 1 },
+  { name: 'Tower turn', hint: 'Runners turn at towers', tip: 'They turn at the tower, under the clouds', speed: 115, cover: 8, runners: 1, turn: true, glimpse: true, weight: 1 },
+  { name: 'Double trouble', hint: 'Watch both. We ask for one', tip: 'Watch both. You learn which one too late', speed: 109, cover: 8, runners: 2, turn: true, glimpse: true, weight: 1 },
+  { name: 'Grand finale', hint: 'Three runners, double points', speed: 97, cover: 8, runners: 3, turn: true, glimpse: true, weight: 2 },
 ]);
 
 /**
@@ -78,7 +78,7 @@ export const ROUNDS = Object.freeze([
 export const DUEL = Object.freeze({
   intro: 2.2,
   /** Seconds each player has. */
-  turn: 4,
+  turn: 5,
   /** Seconds for changing places under cloud, before the runner shows itself. */
   change: 1.8,
   reveal: 5,
@@ -93,10 +93,10 @@ const DUEL_COVER = 2 * DUEL.turn + DUEL.change + TIMING.glimpse;
  * @type {readonly RoundSpec[]}
  */
 export const DUEL_ROUNDS = Object.freeze([
-  { hint: 'Same runner for both players', speed: 110, cover: DUEL_COVER, runners: 1, turn: false, glimpse: false, weight: 1 },
-  { hint: 'Now player 2 calls first', speed: 110, cover: DUEL_COVER, runners: 1, turn: false, glimpse: false, weight: 1 },
-  { hint: 'Watch both. They turn at towers', speed: 102, cover: DUEL_COVER, runners: 2, turn: true, glimpse: false, weight: 1, turning: { earliest: 1.2, latest: 8 } },
-  { hint: 'The last round decides it', speed: 102, cover: DUEL_COVER, runners: 2, turn: true, glimpse: false, weight: 1, turning: { earliest: 1.2, latest: 8 } },
+  { hint: 'Same runner for both players', speed: 96, cover: DUEL_COVER, runners: 1, turn: false, glimpse: false, weight: 1 },
+  { hint: 'Now player 2 calls first', speed: 96, cover: DUEL_COVER, runners: 1, turn: false, glimpse: false, weight: 1 },
+  { hint: 'Watch both. They turn at towers', speed: 89, cover: DUEL_COVER, runners: 2, turn: true, glimpse: false, weight: 1, turning: { earliest: 1.4, latest: 9.6 } },
+  { hint: 'The last round decides it', speed: 89, cover: DUEL_COVER, runners: 2, turn: true, glimpse: false, weight: 1, turning: { earliest: 1.4, latest: 9.6 } },
 ]);
 
 /** Speeds vary this much either way, so the pace has to be read, not remembered. */
