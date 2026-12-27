@@ -55,7 +55,7 @@ Then a score, three letters, separate boards for mouse and touch, and the next p
 
 ## How we know it holds up
 
-- **600 plays, ten games at a time, 0 faults.** A robot practised, tapped, saved, skipped, hammered the glass and walked off halfway, alone and in pairs, at eight times normal speed. After every play the machine was clean for the next person.
+- **600 plays, ten games at a time, 0 faults.** A robot practised, tapped, saved, skipped, hammered the glass and walked off halfway, alone and in pairs, at eight times normal speed. After every play the machine was clean for the next person. Then one game ran for half an hour at booth speed: 23 plays, 0 faults, and a middle frame time of 10 ms.
 - **The crowd screen gives nothing away.** A robot read its messages and its pixels in a full play and found no trace of a runner before the call was locked. The crowd was then told within 10 milliseconds. With two players it stays in the dark until both calls are in.
 - **Paying attention wins.** Simulated players tried seven simple rules, 20,000 plays each at three skill levels. Judging each call beat all of them.
 - **Two players, no better seat.** Over 20,000 simulated duels between equal players at each of three skill levels, player 1 won 50.0% to 50.4%.
