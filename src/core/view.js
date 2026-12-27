@@ -1,4 +1,4 @@
-import { KINDS, ROUNDS, SCORING, TIMING } from './config.js';
+import { KINDS, SCORING, TIMING } from './config.js';
 import { runnerAt, SEEN } from './layout.js';
 import { distance, slicePath } from './path.js';
 import { multiplierAt, streakOf } from './scoring.js';
@@ -31,6 +31,8 @@ import { currentRound, phaseLength, totalScore } from './session.js';
  * @property {number} multiplier
  * @property {{id: import('./scoring.js').GradeId, word: string}} grade
  * @property {number} streak good calls in a row, this one included
+ * @property {number} stars
+ * @property {import('./scoring.js').Bonus[]} bonuses
  */
 
 /**
@@ -43,6 +45,9 @@ import { currentRound, phaseLength, totalScore } from './session.js';
  * @property {number} clock
  * @property {number} length seconds the phase lasts
  * @property {number} score
+ * @property {number[]} stars for each round this screen has seen the end of
+ * @property {number} streak good calls in a row before this round
+ * @property {boolean} gold this round has the extra prize
  * @property {number | null} target kind to call, once the clouds have closed
  * @property {Point[]} towers
  * @property {Point[][]} lanes
@@ -116,6 +121,8 @@ function revealFor(state, audience) {
     multiplier: result.multiplier,
     grade: result.grade,
     streak: streakOf(state.results),
+    stars: result.stars,
+    bonuses: result.bonuses,
   };
 }
 
@@ -197,13 +204,16 @@ export function viewFor(state, audience) {
 
   return {
     round: state.round,
-    rounds: ROUNDS.length,
+    rounds: state.layout.rounds.length,
     hint: spec.hint,
     weight: spec.weight,
     phase: state.phase,
     clock: state.clock,
     length: state.phase === 'done' ? 0 : phaseLength(state),
     score: totalScore(known),
+    stars: known.map(({ stars }) => stars),
+    streak: streakOf(state.results.slice(0, state.round)),
+    gold: state.layout.gold === state.round,
     target: state.phase === 'cover' || locked ? round.runners[round.target].kind : null,
     towers: round.runners.flatMap((runner) => (runner.tower ? [runner.tower] : [])),
     lanes: clear ? round.runners.map((runner) => runner.lane) : [],

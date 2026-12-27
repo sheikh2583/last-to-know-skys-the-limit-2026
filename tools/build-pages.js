@@ -20,7 +20,7 @@ export function buildPages(target = join(root, 'dist')) {
   const files = [...list.matchAll(/'([^']+)'/g)].map(([, file]) => file).filter((file) => file !== './');
   if (!files.length) throw new Error('sw.js has no list of files');
 
-  rmSync(target, { recursive: true, force: true });
+  rmSync(target, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
   const hash = createHash('sha256').update(worker);
   for (const file of files) {
     hash.update(readFileSync(join(root, file)));

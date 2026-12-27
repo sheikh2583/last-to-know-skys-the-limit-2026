@@ -124,6 +124,26 @@ export class Sound {
     }
   }
 
+  /** One star after another, each higher. @param {number} count */
+  stars(count) {
+    for (let i = 0; i < count; i++) this.tone([784, 988, 1319][i], 0.35, { at: 0.18 + i * 0.16, level: 0.2 });
+  }
+
+  /** Good calls in a row climb a scale. @param {number} run */
+  streak(run) {
+    [0, 4, 7].forEach((step, i) => this.tone(330 * 2 ** ((Math.min(run, 6) * 2 + step) / 12), 0.16, { at: 0.7 + i * 0.07, level: 0.16, shape: 'square' }));
+  }
+
+  /** The golden level opens. */
+  gold() {
+    [659, 831, 988, 1319, 1661].forEach((pitch, i) => this.tone(pitch, 0.4, { at: i * 0.07, level: 0.13 }));
+  }
+
+  /** Pip goes up a level. */
+  levelUp() {
+    [523, 659, 784, 1047, 784, 1047].forEach((pitch, i) => this.tone(pitch, i === 5 ? 0.9 : 0.16, { at: i * 0.11, level: 0.2 }));
+  }
+
   /** The multiplier has nowhere left to go. */
   top() {
     [1047, 1568].forEach((pitch, i) => this.tone(pitch, 0.3, { at: i * 0.07, level: 0.15 }));

@@ -8,7 +8,7 @@ import process from 'node:process';
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { createLayout } from '../src/core/layout.js';
 import { Random } from '../src/core/random.js';
-import { judged, playRound, SKILLS } from './player.js';
+import { judged, playGame, playRound, SKILLS } from './player.js';
 import { runAll } from './pool.js';
 
 const LAYOUTS = 5000;
@@ -18,8 +18,8 @@ const JOBS = 10;
 const SETTINGS = JSON.parse(readFileSync(new URL('../results/policy.json', import.meta.url), 'utf8')).skills;
 /** The paths may move an average score by this much, as a share of it, and no more. */
 const ALLOWED = 0.08;
-/** Glimpse times used for every layout when only the paths are being compared: the middle of each quarter. */
-const SAME_GLIMPSES = [2.16, 3.71, 1.39, 2.94];
+/** Sets of glimpse times to draw from when only the paths are being compared. */
+const GLIMPSE_SETS = 2000;
 
 /** @typedef {{mean: number, variance: number}} LayoutScore */
 
@@ -28,17 +28,20 @@ function measure({ name, limit, patience, sameGlimpses, from, to }) {
   const policy = judged(limit, patience);
   /** @type {LayoutScore[]} */
   const layouts = [];
+  // The game's own times, dealt afresh for every play, so no layout keeps a lucky or an unlucky set.
+  const sets = sameGlimpses ? Array.from({ length: GLIMPSE_SETS }, (_, i) => (
+    createLayout(70_000_000 + i * 7).rounds.map((round) => round.glimpseAt))) : [];
   for (let index = from; index < to; index++) {
     const layout = createLayout(20_000_000 + index * 101);
-    if (sameGlimpses) {
-      const rounds = layout.rounds.filter((round) => round.glimpseAt !== null);
-      rounds.forEach((round, i) => { round.glimpseAt = SAME_GLIMPSES[i]; });
-    }
     const random = new Random(index);
     let sum = 0;
     let squares = 0;
     for (let play = 0; play < PLAYS; play++) {
-      const score = layout.rounds.reduce((total, round) => total + playRound(round, SKILLS[name], policy, random), 0);
+      if (sameGlimpses) {
+        const times = sets[random.index(sets.length)];
+        layout.rounds.forEach((round, i) => { round.glimpseAt = times[i]; });
+      }
+      const score = playGame(layout, (round, report) => playRound(round, SKILLS[name], policy, random, report));
       sum += score;
       squares += score * score;
     }
@@ -86,7 +89,7 @@ if (!isMainThread) {
     'The players are simulated. Their skill levels are assumptions set in `sim/player.js`, not measurements of people.',
     '',
     'What differs from one layout to the next is where the runners go and when the clouds part. The first three rows',
-    'give every layout the same glimpse times, so only the paths differ, and those have to be even. The last three rows',
+    'deal glimpse times afresh for every play, so only the paths differ, and those have to be even. The last three rows',
     'are the real game. Most of the extra spread is a glimpse arriving just before the player would have called,',
     'which is the risk the game asks them to take.',
     '',

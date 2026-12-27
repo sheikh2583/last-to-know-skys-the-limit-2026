@@ -117,7 +117,12 @@ export class Chrome {
     for (let i = 0; i < 50 && this.child.exitCode === null; i++) await sleep(100);
     if (this.child.exitCode === null) this.child.kill();
     // Only the profile made by launch() above is removed.
-    rmSync(this.profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    // Chrome's helpers can hold on to a file for a while. A folder left in the temporary directory is no reason to lose a run.
+    try {
+      rmSync(this.profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    } catch (problem) {
+      console.warn(`Left behind: ${this.profile} (${problem instanceof Error ? problem.message : problem})`);
+    }
   }
 }
 

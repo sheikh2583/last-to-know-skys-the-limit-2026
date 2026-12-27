@@ -1,7 +1,9 @@
 import { createBoard, parseBoard, startDay } from '../core/board.js';
+import { grow, parseGrowth } from '../core/rewards.js';
 
 const BOARD = 'last-to-know.board';
 const SETTINGS = 'last-to-know.settings';
+const GROWTH = 'last-to-know.pip';
 
 /** @typedef {{sound: boolean, volume: number, idleLimit: number, crowdButton: boolean}} Settings crowdButton: offer the crowd screen on the attract screen */
 
@@ -25,6 +27,8 @@ export class Storage {
     this.board = this.readBoard();
     /** @type {Settings} */
     this.settings = this.readSettings();
+    /** How far Pip has come on this computer. A new day at the booth does not change it. */
+    this.growth = parseGrowth(this.read(GROWTH));
     addEventListener('storage', (event) => {
       if (event.key === BOARD) this.board = this.readBoard();
     });
@@ -76,6 +80,12 @@ export class Storage {
   changeSettings(change) {
     this.settings = { ...this.settings, ...change };
     this.write(SETTINGS, JSON.stringify(this.settings));
+  }
+
+  /** Pip gains from a finished play. @param {number} xp */
+  feed(xp) {
+    this.growth = grow(this.growth, xp, today());
+    this.write(GROWTH, JSON.stringify(this.growth));
   }
 
   /** Puts yesterday away. Called on the attract screen only, so a day never changes under a player. */

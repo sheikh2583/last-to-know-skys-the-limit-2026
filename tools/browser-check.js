@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import process from 'node:process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { DUEL, TIMING } from '../src/core/config.js';
 import { COLOURS, RUNNERS } from '../src/view/palette.js';
 import { buildPages } from './build-pages.js';
 import { Chrome } from './chrome.js';
@@ -52,12 +53,12 @@ const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 /** The player's window, described the way WATCHER wants it. */
 const PLAYING = `(({ session: { round, phase, clock, layout } }) => {
   const at = layout.rounds[round].glimpseAt;
-  return { round, phase, gap: phase === 'cover' && at !== null && clock >= at && clock < at + 0.3 };
+  return { round, phase, gap: phase === 'cover' && at !== null && clock >= at && clock < at + ${TIMING.glimpse} };
 })(lastToKnow.kiosk)`;
 
 /** The same for a game for two. */
 const PLAYING_TWO = `(({ duel }) => duel && {
-  round: duel.round, phase: duel.phase, gap: duel.phase === 'change' && duel.clock >= 1.3,
+  round: duel.round, phase: duel.phase, gap: duel.phase === 'change' && duel.clock >= ${DUEL.change},
 })(lastToKnow.kiosk)`;
 
 /**
@@ -227,7 +228,7 @@ async function together(url) {
       }
       // One set of pictures a phase, each in another round: taking them can last longer than the phase.
       if (number === 3) {
-        await at(`d.phase === 'change' && d.clock > 1.36`);
+        await at(`d.phase === 'change' && d.clock > ${DUEL.change + 0.06}`);
         await picture(page, 'two-look');
       }
       if (number === 7) {
@@ -280,7 +281,7 @@ async function together(url) {
       return first ? first.at - lock : Infinity;
     });
     return [
-      check('Two players: a whole game at booth speed takes about a minute', length > 45 && length < 80, `${length.toFixed(0)} s from the first tap to the winner`),
+      check('Two players: a whole game at booth speed takes under a minute and a half', length > 45 && length < 100, `${length.toFixed(0)} s from the first tap to the winner`),
       check('Two players: until the last call is locked, no message to the crowd window says where a runner is or where anyone called',
         hidden.length > 30 && hidden.every(({ data: { view } }) => !view.runners.length && !view.lanes.length && !view.gap && !view.call && !view.duel?.reveal), `${hidden.length} messages`),
       check('Two players: until then, no runner is drawn on the crowd screen, not even while the players get their look',
@@ -434,7 +435,9 @@ async function size(url, { name, width, height, touch: fingers, shots }) {
     const shot = async (/** @type {string} */ what) => { if (shots) await picture(page, `${name.replaceAll(' ', '-')}-${what}`); };
     /** @type {{outside: string[], smallest: number, scrolls: boolean}[]} */
     const looks = [];
-    const look = async () => looks.push(await page.run(LAYOUT));
+    // The verdict slams in larger than life. What has to fit is where it lands.
+    const landed = `document.getElementById('verdict').getAnimations({ subtree: true }).filter((one) => one.effect.getTiming().iterations !== Infinity).forEach((one) => one.finish())`;
+    const look = async () => { await page.run(landed); looks.push(await page.run(LAYOUT)); };
     await robot.arrive('attract');
     await robot.wait(`lastToKnow.kiosk.session.phase === 'watch' && lastToKnow.kiosk.session.clock > 1`, 20);
     await look();
@@ -617,6 +620,102 @@ async function sizeForTwo(url, { name, width, height, touch: fingers, shots }) {
   }
 }
 
+/**
+ * The practice round, on one size of screen: what it says, that it waits, and that it leads on.
+ * @param {string} url
+ * @param {typeof SCREENS[number]} screen
+ */
+async function practice(url, { name, width, height, touch: fingers, shots }) {
+  const chrome = await Chrome.launch();
+  const where = `Practice, ${name}, ${width} x ${height}`;
+  try {
+    const page = await chrome.open(`${url}?sharp&test&speed=2`, { width, height, scale: fingers ? 2 : 1, touch: fingers, before: SCORES });
+    const robot = new Robot(page, { touch: fingers, speed: 2 });
+    const shot = async (/** @type {string} */ what) => { if (shots || name === 'booth screen') await picture(page, `${name === 'booth screen' ? '' : `${name.replaceAll(' ', '-')}-`}practice-${what}`); };
+    /** @type {{outside: string[], smallest: number, scrolls: boolean}[]} */
+    const looks = [];
+    /** @type {string[]} */
+    const hidden = [];
+    const says = () => page.run(`document.querySelector('#say .spoken').textContent`);
+    const look = async () => {
+      await page.run(AT_REST);
+      looks.push(await page.run(LAYOUT));
+      // The sign must not lie over the runner, and its words must not run into its buttons.
+      hidden.push(...await page.run(`(async () => {
+        const { runnerAt, SEEN } = await import('./src/core/layout.js');
+        const { toSheet } = await import('./src/view/frame.js');
+        const { kiosk: { screen, session }, frame } = lastToKnow;
+        const found = [];
+        const sign = document.getElementById('coach').getBoundingClientRect();
+        if (screen === 'practice') {
+          const [runner] = session.layout.rounds[0].runners;
+          const time = session.phase === 'cover' ? SEEN + session.clock : session.phase === 'watch' ? session.clock : 0;
+          const spot = toSheet(frame.court, runnerAt(runner, time));
+          const y = frame.top + spot.y * frame.scale;
+          if (y > sign.top - 10) found.push('the runner is under the sign');
+        }
+        const words = [...document.querySelectorAll('#lesson .lettering svg')].map((part) => part.getBoundingClientRect());
+        for (const button of document.querySelectorAll('#ways button')) {
+          const box = button.getBoundingClientRect();
+          if (box.width && words.some((word) => word.right > box.left && word.left < box.right && word.bottom > box.top && word.top < box.bottom)) found.push('words run into ' + button.textContent);
+        }
+        const verdict = document.getElementById('verdict').getBoundingClientRect();
+        if (verdict.width && verdict.bottom > sign.top + 2) found.push('the verdict runs into the sign');
+        return found;
+      })()`));
+    };
+    await robot.open();
+    const said = [];
+    await robot.wait(`lastToKnow.kiosk.session.phase === 'intro' && lastToKnow.kiosk.shown > 0.4`, 5);
+    said.push(await says());
+    await look();
+    await robot.wait(`lastToKnow.kiosk.session.phase === 'watch' && lastToKnow.kiosk.session.clock > 1`, 10);
+    said.push(await says());
+    await look();
+    await shot('watch');
+    // Longer than the clouds of any round.
+    await robot.wait(`lastToKnow.kiosk.session.phase === 'cover' && lastToKnow.kiosk.shown > 20`, 30);
+    said.push(await says());
+    await look();
+    await shot('call');
+    const waited = await page.run(`lastToKnow.kiosk.session.results.length === 0`);
+    await robot.callInPractice({ x: 240, y: 0 });
+    const far = await page.run(`document.querySelector('#say .spoken').textContent`);
+    await look();
+    await robot.press('#practise');
+    await robot.wait(`lastToKnow.kiosk.session.results.length === 0`, 5);
+    await robot.callInPractice({ x: 20, y: 10 });
+    said.push(await says());
+    await look();
+    await shot('done');
+    const before = await page.run('lastToKnow.board.today.entries.length');
+    await robot.press('#go');
+    await robot.arrive('play', 1);
+    /** Every round opens with a word about what is new. */
+    const tips = [];
+    for (let round = 0; round < 6; round++) {
+      await robot.wait(`lastToKnow.kiosk.session.round === ${round} && lastToKnow.kiosk.session.phase === 'intro' && lastToKnow.kiosk.session.clock > 0.3`, 20);
+      await look();
+      tips.push(await page.run(`document.getElementById('coach').hidden ? '' : document.querySelector('#say .spoken').textContent`));
+      if (round === 2) await shot('tip');
+      await robot.call(round, { after: 0.6 });
+    }
+    await robot.arrive('result');
+    const outside = [...new Set(looks.flatMap((seen) => seen.outside))];
+    const smallest = Math.min(...looks.map((seen) => seen.smallest));
+    return [
+      check(`${where}: it explains itself step by step, waits as long as it takes, and can be tried again`,
+        waited && new Set(said).size === 4 && far === 'So close!' && said[3] === 'You got it!', said.join(' / ')),
+      check(`${where}: it scores nothing and leads to a whole play that opens each round with what is new`,
+        before === 5 && new Set(tips.slice(0, 5)).size === 5 && tips.slice(0, 5).every(Boolean) && tips[5] === '' && !page.problems.length, page.problems.join('; ')),
+      check(`${where}: nothing cut off, the runner and the words stay clear of the signs, every button at least 44 px`,
+        !outside.length && !hidden.length && !looks.some((seen) => seen.scrolls) && smallest >= 44, [`smallest ${smallest.toFixed(0)} px`, ...outside, ...new Set(hidden)].join('; ')),
+    ];
+  } finally {
+    await chrome.close();
+  }
+}
+
 /** Two people of whom one or both leave, double taps, and a palm. @param {string} url */
 async function apart(url) {
   const chrome = await Chrome.launch();
@@ -660,7 +759,7 @@ async function apart(url) {
       const spot = await page.run(`(({ left, top, width, height }) => [left + width * ${x} + ${Math.sign(x - 0.5) * 8}, top + height * ${y} + ${Math.sign(y - 0.5) * 8}])(document.getElementById('pair').getBoundingClientRect())`);
       await page.touch(spot[0], spot[1]);
       await sleep(60);
-      near.push(await page.run('lastToKnow.kiosk.screen'));
+      near.push(await page.run('lastToKnow.kiosk.next'));
       await robot.leftovers();
     }
 
@@ -673,14 +772,14 @@ async function apart(url) {
     await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' });
     await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
     await sleep(60);
-    const byKey = await page.run('lastToKnow.kiosk.screen');
+    const byKey = await page.run('lastToKnow.kiosk.next');
     return [
       check('Two players: both walking off warns, then resets', bothGone.length === 0, bothGone.join(', ')),
       check('Two players: one walking off lets the other finish, win and leave a clean machine',
         oneGone.length === 0 && alone.winner === 0 && alone.scores[1] === 0 && said.includes('Player 1 wins'), [alone.scores.join(' to '), ...oneGone].join('; ')),
       check('Two players: a double tap is not the other player\'s call', doubled),
       check('Two players: a palm resting on the screen does not block a call', pastPalm === true),
-      check('Two players: a tap just outside the button still counts as the button', near.every((screen) => screen === 'duel'), near.join(', ')),
+      check('Two players: a tap just outside the button still counts as the button', near.every((next) => next === 'duel'), near.join(', ')),
       check('The start screen still begins a game for one, and the new button works from the keyboard', one === true && byKey === 'duel', byKey),
       check('Two players: the walk-off run reported no error', page.problems.length === 0, page.problems.join('; ')),
     ];
@@ -872,13 +971,20 @@ const only = process.argv.find((arg) => arg.startsWith('--only='))?.slice(7);
 const wanted = (name) => !only || only === name;
 const { url } = server;
 // In goes: the first two have a play at booth speed whose timing is measured, so they get the computer to themselves.
+/**
+ * A check that breaks down counts as failed and the others go on.
+ * @param {string} name
+ * @param {() => Promise<Check[]>} run
+ */
+const attempt = (name, run) => run().catch((problem) => [check(`${name}: runs to the end`, false, String(problem?.message ?? problem).replaceAll('|', '/').split('\n')[0])]);
 const checks = [
-  ...await Promise.all(wanted('booth') ? [secrecy(url), touch(url), people(url), busy(url), offline()] : []),
-  ...await Promise.all(wanted('two') ? [together(url), apart(url)] : []),
-  ...await Promise.all(wanted('sizes') ? SCREENS.map((screen) => size(url, screen)) : []),
+  ...await Promise.all(wanted('booth') ? [secrecy, touch, people, busy, offline].map((run) => attempt(run.name, () => run(url))) : []),
+  ...await Promise.all(wanted('two') ? [together, apart].map((run) => attempt(run.name, () => run(url))) : []),
+  ...await Promise.all(wanted('sizes') ? SCREENS.map((screen) => attempt(`size, ${screen.name}`, () => size(url, screen))) : []),
+  ...await Promise.all(wanted('practice') ? SCREENS.map((screen) => attempt(`practice, ${screen.name}`, () => practice(url, screen))) : []),
   // Two people need more turns, each of them short, so half as many of these at once.
-  ...await Promise.all(wanted('two-sizes') ? SCREENS.slice(0, 6).map((screen) => sizeForTwo(url, screen)) : []),
-  ...await Promise.all(wanted('two-sizes') ? SCREENS.slice(6).map((screen) => sizeForTwo(url, screen)) : []),
+  ...await Promise.all(wanted('two-sizes') ? SCREENS.slice(0, 6).map((screen) => attempt(`two players, ${screen.name}`, () => sizeForTwo(url, screen))) : []),
+  ...await Promise.all(wanted('two-sizes') ? SCREENS.slice(6).map((screen) => attempt(`two players, ${screen.name}`, () => sizeForTwo(url, screen))) : []),
 ].flat();
 server.close();
 const failed = checks.filter(({ ok }) => !ok).length;

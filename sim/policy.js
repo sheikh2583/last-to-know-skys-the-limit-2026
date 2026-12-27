@@ -7,11 +7,11 @@ import process from 'node:process';
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { createLayout } from '../src/core/layout.js';
 import { Random } from '../src/core/random.js';
-import { fixed, judged, playBlind, playRound, POLICIES, SKILLS } from './player.js';
+import { fixed, judged, playBlind, playGame, playRound, POLICIES, SKILLS } from './player.js';
 import { runAll } from './pool.js';
 
 const PLAYS = 20000;
-const TUNING_PLAYS = 1500;
+const TUNING_PLAYS = 5000;
 const JUDGED = 'judge each call';
 
 /** @param {number[]} values */
@@ -26,9 +26,9 @@ function standardError(values) {
 /** @typedef {import('../src/core/layout.js').Round} Round */
 /**
  * @param {import('../src/core/layout.js').Layout[]} layouts
- * @param {(round: Round) => number} play
+ * @param {(round: Round, report: (miss: number, held: number, round: Round) => number) => number} play
  */
-const scores = (layouts, play) => layouts.map((layout) => layout.rounds.reduce((sum, round) => sum + play(round), 0));
+const scores = (layouts, play) => layouts.map((layout) => playGame(layout, play));
 
 /** One skill level: choose the settings on one set of layouts, then measure on another. @param {string} name */
 function study(name) {
@@ -45,7 +45,7 @@ function study(name) {
   const best = (options, make) => options
     .map((option) => {
       const random = new Random(77);
-      return { option, score: mean(scores(tuning, (round) => playRound(round, skill, make(option), random))) };
+      return { option, score: mean(scores(tuning, (round, report) => playRound(round, skill, make(option), random, report))) };
     })
     .reduce((a, b) => (b.score > a.score ? b : a)).option;
 
@@ -58,12 +58,12 @@ function study(name) {
 
   const random = new Random(4242);
   /** @param {import('./player.js').Policy} policy */
-  const track = (policy) => scores(testing, (round) => playRound(round, skill, policy, random));
+  const track = (policy) => scores(testing, (round, report) => playRound(round, skill, policy, random, report));
   /**
    * @param {(round: Round) => number} when
    * @param {'vanished' | 'middle' | 'lane end'} spot
    */
-  const blind = (when, spot) => scores(testing, (round) => playBlind(round, when(round), spot));
+  const blind = (when, spot) => scores(testing, (round, report) => playBlind(round, when(round), spot, report));
   const lateCall = (/** @type {Round} */ round) => round.spec.cover - 0.2;
   const results = {
     ...Object.fromEntries(Object.entries(POLICIES).map(([rule, policy]) => [rule, track(policy)])),

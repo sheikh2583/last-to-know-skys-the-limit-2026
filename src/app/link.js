@@ -66,7 +66,7 @@ export class CrowdLink {
       if (data?.type !== 'state') return;
       // With two games open by accident, stay with one until it goes quiet, or until someone plays on the other.
       const other = this.following !== data.from;
-      if (other && this.connected && !(this.idle && (data.screen === 'play' || data.screen === 'duel'))) return;
+      if (other && this.connected && !(this.idle && ['practice', 'play', 'duel'].includes(data.screen))) return;
       this.following = data.from;
       this.idle = data.screen === 'attract';
       this.lastHeard = performance.now();

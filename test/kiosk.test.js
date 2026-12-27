@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  advanceKiosk, BOARD_TIME, callOn, createKiosk, deleteLetter, onCourt, PLAY_GRACE, showBoard, startPlay, submitName, touchKiosk,
+  advanceKiosk, BOARD_TIME, callOn, createKiosk, deleteLetter, leavePractice, onCourt, PLAY_GRACE, showBoard, startPlay, startPractice, submitName, touchKiosk,
   typeLetter, warningFor,
 } from '../src/core/kiosk.js';
+import { runnerAt, SEEN } from '../src/core/layout.js';
 import { Random } from '../src/core/random.js';
 
 const IDLE = 25;
@@ -39,7 +40,7 @@ function assertFresh(kiosk) {
   const { session, demo, ...rest } = kiosk;
   assert.deepEqual(rest, {
     hand: 'mouse',
-    screen: 'attract', idle: 0, shown: 0, name: '', refused: false, summary: null, saved: null, duel: null, winner: null,
+    screen: 'attract', idle: 0, shown: 0, name: '', refused: false, summary: null, saved: null, next: null, duel: null, winner: null,
   });
   assert.ok(demo);
   assert.deepEqual([session.round, session.phase, session.clock, session.results.length], [0, 'intro', 0, 0]);
@@ -195,9 +196,46 @@ test('a tap on the score bar is not a call, and one on the court still is', () =
 test('a play without a single call goes on the board of whatever started it', () => {
   for (const hand of /** @type {const} */ (['mouse', 'touch'])) {
     let kiosk = startPlay(9, hand);
-    for (let i = 0; i < 900 && kiosk.screen === 'play'; i++) kiosk = run(touchKiosk(kiosk), 0.1);
+    for (let i = 0; i < 1200 && kiosk.screen === 'play'; i++) kiosk = run(touchKiosk(kiosk), 0.1);
     assert.equal(kiosk.screen, 'result');
     assert.equal(kiosk.summary?.score, 0);
     assert.equal(kiosk.summary?.pointer, hand);
+  }
+});
+
+test('practice waits for the player: the clouds stay until there is a call, and the answer until they go on', () => {
+  let kiosk = startPractice(5, 'touch', 'play');
+  for (let i = 0; i < 60; i++) kiosk = run(touchKiosk(kiosk), 1);
+  assert.deepEqual([kiosk.screen, kiosk.session.phase, kiosk.session.results.length], ['practice', 'cover', 0]);
+  kiosk = callOn(kiosk, call, true);
+  assert.equal(kiosk.session.results.length, 1);
+  for (let i = 0; i < 60; i++) kiosk = run(touchKiosk(kiosk), 1);
+  assert.deepEqual([kiosk.screen, kiosk.session.phase], ['practice', 'reveal']);
+  assert.equal(kiosk.summary, null);
+});
+
+test('practice leads to the game it was for, with nothing carried over', () => {
+  for (const next of /** @type {const} */ (['play', 'duel'])) {
+    let kiosk = run(startPractice(5, 'touch', next), 8);
+    kiosk = leavePractice(callOn(kiosk, call, true), 77);
+    assert.deepEqual([kiosk.screen, kiosk.hand, kiosk.next, kiosk.idle, kiosk.session.results.length], [next, 'touch', null, 0, 0]);
+    assert.equal(kiosk.duel !== null, next === 'duel');
+    assert.equal((kiosk.duel ?? kiosk.session).layout.seed, 77);
+  }
+});
+
+test('walking off during practice warns, then resets', () => {
+  const kiosk = run(startPractice(5, 'mouse', 'play'), IDLE + PLAY_GRACE - 3);
+  assert.equal(kiosk.screen, 'practice');
+  assert.ok((warningFor(kiosk, IDLE) ?? 99) < 3.2);
+  untilAttract(kiosk);
+});
+
+test('the practice runner stays on the court for as long as it runs', () => {
+  for (let i = 0; i < 300; i++) {
+    const { runners: [runner], spec } = startPractice(i, 'mouse', 'play').session.layout.rounds[0];
+    const end = runner.start + runner.speed * (SEEN + spec.cover);
+    assert.ok(end < 1000, 'clear of the far end, where the explanation is on an upright phone');
+    assert.ok(onCourt(runnerAt(runner, SEEN + spec.cover)));
   }
 });

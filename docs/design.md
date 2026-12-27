@@ -1,6 +1,6 @@
 # Last to Know: design
 
-A one-minute booth game about map awareness. The queue knows the answer before the player does, and gets to call a square first. The player taps where a hidden runner is.
+A quick booth game about map awareness. The queue knows the answer before the player does, and gets to call a square first. The player taps where a hidden runner is.
 
 Entry for Cloud9 x JetBrains: Sky's The Limit 2026, Category 3 (Event Mini Game).
 
@@ -36,8 +36,8 @@ Predicting a hidden moving target is a known and well-tested idea: MIT's Darkbal
 
 ## Rules
 
-- One tap per round, by mouse or touch. No tutorial; round 1 teaches it with one slow runner in a straight line.
-- Six rounds, about a minute and a name, never more than three minutes.
+- One tap per round, by mouse or touch. A practice round teaches it, at the player's own pace, and can be skipped. (The first design had no tutorial; see the end.)
+- Six rounds, under a minute and a half and a name, never more than three minutes.
 - Difficulty rises step by step, each round adding to the one before: speed, a glimpse, a turn at a tower, a second runner, a third runner. The last round scores double.
 - With more than one runner, the game names the one to call by colour and shape, after the clouds close.
 - Turns follow visible rules (runners follow painted lanes and turn at towers), so nobody is caught out by something they could not have seen coming. When a glimpse comes is luck, on purpose.
@@ -79,7 +79,7 @@ Added on 26 December, when the entrant decided the game should have a two-player
 
 - Both players call the same runner, one after the other, with one mouse or one touchscreen. It needs nothing the booth does not already have.
 - Four rounds: two with one runner on a straight lane, then two with two runners and towers. The kinds come in pairs and who calls first swaps every round, so each player calls first once and second once in each kind. No round counts double, because one double round cannot be shared evenly.
-- A round: watch, clouds, player 1 has 3 seconds, the machine changes hands (1.3 seconds, still under cloud), the runner shows itself for 0.3 seconds, player 2 has 3 seconds of their own from 1x, and then the crowd and the players find out as usual.
+- A round: watch, clouds, player 1 has 3 seconds, the machine changes hands (1.8 seconds, still under cloud), the runner shows itself for 0.4 seconds, player 2 has 3 seconds of their own from 1x, and then the crowd and the players find out as usual.
 - The first call is not drawn or scored until the second is in, and it sounds the same however good it was. The screen says "Locked in".
 - **Why the runner shows itself in between.** The first thought was to let the second player wait longer for a higher multiplier. That makes the second call a different and harder task, and lets the first player spoil it by dawdling. With a look, which already sends the multiplier back to 1x in this game, both players face the same question for the same time. It also makes watching where the first player tapped useless: the runner has just been seen somewhere else.
 - The crowd does not get that look. Its screen stays clouded until the last call is locked, and then clears as always, before the players' screen.
@@ -138,5 +138,9 @@ Simulated players are assumptions, not people. They are good for finding rules t
 | Phones | Landscape, tablet or larger | Any shape. Upright, the court turns a quarter and the words stay level; on its side, bigger keys. Turning the phone does not disturb the round | Decided by the entrant on 25 December. Distances are the same on every shape, so the scores compare. |
 | Slow devices | Not covered | If frames stay slow for a second, the court is drawn with fewer pixels; if that does not help, the sharp picture comes back | A phone has a sharper screen and less to draw it with. |
 | Mixed mouse and touch | Not covered | One mouse call puts the play on the mouse board | Otherwise finishing with a finger would be a way onto the easier board. |
+| Pace | 190 units a second in rounds 2 to 4, clouds for 4.5 s, 3x at 2.5 s | 146 units a second, clouds for 5.65 s, 3x at 3.25 s; longer openings and reveals | Called for by the entrant after a playtest on 26 December. Times and speeds were stretched together, so distances and scores stay comparable. Simulated again. |
+| Tutorial | None | One practice round with Pip, which waits for the player and can be skipped | Same playtest: a guide character should show new players what to do. |
+| Something to come back for | A score and a board | Named levels, up to 3 stars a call, a golden level, six ranks, and Pip, who grows with every play on the machine | Same playtest: levels, bonuses and a reason to play again. Ranks and Pip never change a score. |
+| Runs of good calls, again | For show only | 25 points for the second in a row, 50 for the third, and so on | Part of the same change. The simulated players get the bonus too, and judging each call still wins. |
 
-The policy test also set a bar for itself: judging must beat every simple rule by more than three standard errors. The fairness test holds the generated paths to 8%. With glimpse times left free as well, the spread between layouts is wider, up to about 10% for a simulated beginner. That part is the bet: the clouds part just before you were going to call. `results/fairness.md` reports both.
+The policy test also set a bar for itself: judging must beat every simple rule by more than three standard errors. The fairness test holds the generated paths to 8%. With glimpse times left free as well, the spread between layouts is wider, up to about 9% for a simulated beginner. That part is the bet: the clouds part just before you were going to call. `results/fairness.md` reports both.

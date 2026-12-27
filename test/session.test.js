@@ -42,7 +42,7 @@ test('one huge step ends in the same place as many small ones', () => {
 });
 
 test('a call where the runner is scores the full multiplier and the bonus', () => {
-  const called = perfectCall(start(), 1.25);
+  const called = perfectCall(start(), 1.625);
   assert.equal(called.phase, 'hold');
   assert.equal(called.results[0].points, 250, '100 at 2x, and 50 for Dead on');
   assert.equal(called.results[0].grade.word, 'Dead on');
@@ -62,7 +62,7 @@ test('taps before the clouds close and after the call do nothing', () => {
 });
 
 test('no call before the clouds clear scores nothing', () => {
-  const state = advance(start(), BEFORE_COVER + ROUNDS[0].cover);
+  const state = advance(start(), BEFORE_COVER + ROUNDS[0].cover + 0.01);
   assert.equal(state.phase, 'hold');
   assert.equal(state.results[0].call, null);
   assert.equal(state.results[0].points, 0);
@@ -78,10 +78,10 @@ test('the wait before the reveal is 1.5 s with a crowd window and short without 
 
 test('six perfect calls add up, and the last round counts double', () => {
   let state = start();
-  for (const _ of ROUNDS) state = toNextRound(perfectCall(state, 0.625));
+  for (const _ of ROUNDS) state = toNextRound(perfectCall(state, 0.8125));
   assert.equal(state.phase, 'done');
-  assert.deepEqual(state.results.map((result) => result.points), [200, 200, 200, 200, 200, 400]);
-  assert.equal(totalScore(state.results), 1400);
+  assert.deepEqual(state.results.map((result) => result.points), [200, 225, 250, 275, 300, 525].map((points, i) => points + (i === state.layout.gold ? 100 : 0)));
+  assert.equal(totalScore(state.results), 1875);
 });
 
 test('the longest possible play is well under three minutes', () => {
@@ -91,7 +91,7 @@ test('the longest possible play is well under three minutes', () => {
     state = advance(state, 0.1, { crowd: true });
     seconds += 0.1;
   }
-  assert.ok(seconds < 85, `${seconds} s`);
+  assert.ok(seconds < 105, `${seconds} s`);
 });
 
 test('the summary averages only the calls that were made', () => {

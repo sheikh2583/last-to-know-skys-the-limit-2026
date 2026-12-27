@@ -71,7 +71,7 @@ const CHANGES = `(() => {
 /** Seconds without a touch before a play is dropped, at the settings a new machine starts with. */
 const WALKED_OFF = 25 + PLAY_GRACE;
 
-const ALONE = ['save', 'save', 'save', 'save', 'skip', 'hammer', 'leave in play', 'leave at the name'];
+const ALONE = ['save', 'save', 'save', 'save', 'skip', 'hammer', 'leave in practice', 'leave in play', 'leave at the name'];
 /** People who come in twos. */
 const TWO = ['two finish', 'two finish', 'both leave', 'one leaves', 'two hammer'];
 const KINDS = [...ALONE, ...TWO];
@@ -85,7 +85,7 @@ const KINDS = [...ALONE, ...TWO];
 async function playForTwo(robot, kind, random) {
   const { page } = robot;
   const before = await page.run('JSON.stringify(lastToKnow.board)');
-  await robot.start(true);
+  await robot.start(true, random.next() < 0.25);
   /** Which player makes each call, and the last call before somebody leaves. */
   const seats = [0, 1, 1, 0, 0, 1, 1, 0];
   const leaver = random.index(2);
@@ -96,7 +96,7 @@ async function playForTwo(robot, kind, random) {
     for (let number = 0; number < 8; number++) {
       if (kind === 'both leave' && number > last) return kind;
       if (kind === 'one leaves' && seats[number] === leaver && number > last) continue;
-      await robot.callForTwo(number, { after: random.between(0.3, 2.6), off: { x: random.normal(0, 60), y: random.normal(0, 60) } });
+      await robot.callForTwo(number, { after: random.between(0.3, 3.4), off: { x: random.normal(0, 60), y: random.normal(0, 60) } });
     }
     if (kind === 'both leave') return kind;
   }
@@ -125,10 +125,15 @@ async function playForTwo(robot, kind, random) {
 async function play(robot, kind, random) {
   const { page } = robot;
   if (TWO.includes(kind)) return playForTwo(robot, kind, random);
-  await robot.start();
+  if (kind === 'leave in practice') {
+    await robot.open(random.next() < 0.3);
+    if (random.next() < 0.5) await robot.callInPractice();
+    return kind;
+  }
+  await robot.start(false, random.next() < 0.25);
   await page.run('pressed.length = 0');
   if (kind === 'leave in play') {
-    await robot.call(random.index(6), { after: random.between(0.3, 3) });
+    await robot.call(random.index(6), { after: random.between(0.3, 3.9) });
     return kind;
   }
   if (kind === 'hammer') {
@@ -138,7 +143,7 @@ async function play(robot, kind, random) {
   } else {
     for (let round = 0; round < 6; round++) {
       const off = { x: random.normal(0, 50), y: random.normal(0, 50) };
-      await robot.call(round, { after: random.between(0.3, 3.5), off });
+      await robot.call(round, { after: random.between(0.3, 4.5), off });
     }
   }
   await robot.wait(`lastToKnow.kiosk.screen !== 'play'`, 90);

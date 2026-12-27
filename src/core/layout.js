@@ -14,7 +14,7 @@ import { Random } from './random.js';
  * `target` indexes `runners`; `glimpseAt` is seconds after the clouds close.
  */
 
-/** @typedef {{seed: number, rounds: Round[]}} Layout */
+/** @typedef {{seed: number, rounds: Round[], gold?: number}} Layout gold: the round with the extra prize */
 
 /** Room kept between two runners when they start and when the clouds close, so they can be told apart. */
 const APART = 230;
@@ -22,7 +22,7 @@ const APART = 230;
 const TOWER_CLEAR = 130;
 
 /** When a runner reaches its tower, in seconds after the clouds close. */
-const TURNING = Object.freeze({ earliest: 0.9, latest: 2.9 });
+const TURNING = Object.freeze({ earliest: 1.2, latest: 3.8 });
 
 /** Seconds from the runner setting off to the clouds closing. */
 export const SEEN = TIMING.watch + TIMING.closing;
@@ -167,6 +167,8 @@ export function createLayout(seed) {
   const times = glimpseTimes(random, ROUNDS.filter((spec) => spec.glimpse).length);
   return {
     seed,
+    // Any level but the first and the last. Drawn apart, so it does not change what else is dealt.
+    gold: 1 + new Random(seed ^ 0x601d).index(ROUNDS.length - 2),
     rounds: ROUNDS.map((spec) => createRound(random, spec, spec.glimpse ? times.pop() ?? null : null)),
   };
 }

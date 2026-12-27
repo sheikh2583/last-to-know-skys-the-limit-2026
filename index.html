@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Last to Know</title>
-  <meta name="description" content="A one-minute booth game about map awareness, where the crowd finds out before the player does.">
+  <meta name="description" content="A quick booth game about map awareness, where the crowd finds out before the player does.">
   <meta name="theme-color" content="#a8d0c3">
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -25,13 +25,24 @@
     <div id="plates" hidden></div>
   </header>
   <div id="fuse" hidden><i></i></div>
-  <div id="finale" hidden><span data-write="Last round"></span><span data-write="Double points"></span></div>
+  <div id="finale" hidden><span data-write="Final level"></span><span data-write="Double points"></span></div>
   <div id="verdict" aria-live="polite" hidden>
+    <div id="medals"><div id="cheer"></div><div id="stars" role="img"></div></div>
     <div id="grade"></div>
     <div id="account"><span id="points"></span><span id="detail"></span></div>
-    <div id="streak" hidden></div>
+    <div id="bonuses" hidden></div>
   </div>
   <div id="turn" hidden></div>
+  <div id="ring" aria-hidden="true" hidden></div>
+  <div id="coach" class="sign" hidden>
+    <div id="guide"></div>
+    <div id="lesson" aria-live="polite"><div id="say"></div><div id="why"></div></div>
+    <div id="ways">
+      <button id="skip-practice" type="button" data-write="Skip practice"></button>
+      <button id="practise" type="button" data-write="Try again" hidden></button>
+      <button id="go" type="button" data-write="Play for real" hidden></button>
+    </div>
+  </div>
   <div id="both" aria-live="polite" hidden></div>
   <div id="warning" role="status" hidden></div>
 
@@ -39,6 +50,10 @@
     <h1 data-write="Last to Know"></h1>
     <p id="pitch"><span data-write="The crowd finds out before you do."></span><span class="how" data-write="Follow the runner under the clouds."></span><span class="how" data-write="Tap where it is now."></span></p>
     <button id="play" type="button" data-write="Tap to play"></button>
+    <div id="nest">
+      <div class="who"></div>
+      <div><div class="level"></div><div class="bar"><i></i></div><div class="soon"></div></div>
+    </div>
     <button id="pair" type="button" data-write="Two players"></button>
     <button id="watch" type="button" data-write="Open the crowd screen" hidden></button>
     <p id="watch-note" data-write="On a computer, a second window shows the crowd the answer first" hidden></p>
@@ -53,14 +68,18 @@
 
   <section id="result" aria-label="Your result" hidden>
     <div id="summary">
-      <h2 data-write="Your score"></h2>
+      <h2 id="title"></h2>
       <div id="total"></div>
+      <div id="ladder"><div class="bar"><i></i></div><div id="to-go"></div></div>
       <ul id="facts">
         <li id="rank"></li>
         <li id="short"></li>
         <li id="best"></li>
-        <li id="average"></li>
       </ul>
+      <div id="growth">
+        <div class="who"></div>
+        <div><div class="level"></div><div class="bar"><i></i></div><div class="soon"></div></div>
+      </div>
     </div>
     <div id="entry" class="sign">
       <h3 id="ask"></h3>
@@ -78,12 +97,12 @@
       <h2 id="board-title"></h2>
       <ol id="board-list" class="board"></ol>
     </div>
-    <button id="next" type="button" data-write="Next player"></button>
+    <div class="onward"><button id="more" type="button" data-write="Play again"></button><button id="next" type="button" data-write="Next player"></button></div>
   </section>
 
   <section id="winner" aria-label="Who won" hidden>
     <div id="outcome" role="status"></div>
-    <button id="again" type="button" data-write="Next players"></button>
+    <div class="onward"><button id="rematch" type="button" data-write="Rematch"></button><button id="again" type="button" data-write="Next players"></button></div>
   </section>
 
   <button id="staff-corner" type="button" aria-label="Hold for two seconds to open the staff panel" tabindex="-1"></button>

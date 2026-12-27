@@ -1,7 +1,7 @@
-import { FIELD } from '../src/core/config.js';
+import { FIELD, TIMING } from '../src/core/config.js';
 import { runnerAt, SEEN } from '../src/core/layout.js';
 import { distance, pointAt } from '../src/core/path.js';
-import { multiplierAt, pointsFor } from '../src/core/scoring.js';
+import { gradeFor, multiplierAt, pointsFor, rewardFor } from '../src/core/scoring.js';
 
 /**
  * A simulated player. This is an assumption about how people play, not a measurement of anyone.
@@ -59,6 +59,28 @@ export function doubtAfter(skill, speed, since, split, glimpsed) {
   return Math.hypot(skill.place * split, pace, side, skill.drift * Math.sqrt(since), skill.hand);
 }
 
+/**
+ * A whole play, with the bonuses that depend on more than one call.
+ * @param {import('../src/core/layout.js').Layout} layout
+ * @param {(round: Round, report: (miss: number, held: number, round: Round) => number) => number} call plays one round and reports the call it made
+ */
+export function playGame(layout, call) {
+  let run = 0;
+  return layout.rounds.reduce((total, round, index) => {
+    let earned = 0;
+    let good = false;
+    call(round, (miss, held) => {
+      good = ['dead-on', 'close'].includes(gradeFor(miss).id);
+      earned = rewardFor({
+        miss, multiplier: multiplierAt(held, round.glimpseAt), weight: round.spec.weight, run: good ? run + 1 : 0, gold: layout.gold === index,
+      }).points;
+      return earned;
+    });
+    run = good ? run + 1 : 0;
+    return total + earned;
+  }, 0);
+}
+
 const STEP = 0.05;
 
 /**
@@ -95,7 +117,7 @@ export function playRound(round, skill, policy, random, points = roundPoints) {
   for (let held = ready; held < cover; held += STEP) {
     if (!glimpsed && held >= seenAt && round.glimpseAt !== null) {
       glimpsed = true;
-      from = round.glimpseAt + 0.3;
+      from = round.glimpseAt + TIMING.glimpse;
       along = random.normal(0, skill.place);
       across = random.normal(0, skill.place);
       pace *= 0.6;
@@ -129,8 +151,9 @@ export function playRound(round, skill, policy, random, points = roundPoints) {
  * @param {Round} round
  * @param {number} held
  * @param {'vanished' | 'middle' | 'lane end'} spot
+ * @param {(miss: number, held: number, round: Round) => number} [points]
  */
-export function playBlind(round, held, spot) {
+export function playBlind(round, held, spot, points = roundPoints) {
   const runner = round.runners[round.target];
   const call = {
     vanished: runnerAt(runner, SEEN),
@@ -138,7 +161,7 @@ export function playBlind(round, held, spot) {
     // Just short of where the lane runs out, the most a careful look at the lane gives away.
     'lane end': pointAt(runner.lane, pointsBefore(runner.lane, 130)),
   }[spot];
-  return roundPoints(distance(call, runnerAt(runner, SEEN + held)), held, round);
+  return points(distance(call, runnerAt(runner, SEEN + held)), held, round);
 }
 
 /**

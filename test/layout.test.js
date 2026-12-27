@@ -56,7 +56,7 @@ test('a turn always happens under cloud, with the tower known beforehand', () =>
     for (const runner of round.runners) {
       if (!runner.tower) continue;
       const untilTurn = (distance(runner.lane[0], runner.tower) - runner.start) / runner.speed - SEEN;
-      assert.ok(untilTurn >= 0.89 && untilTurn <= 2.91, `turn ${untilTurn} s after the clouds close`);
+      assert.ok(untilTurn >= 1.19 && untilTurn <= 3.81, `turn ${untilTurn} s after the clouds close`);
     }
   });
 });

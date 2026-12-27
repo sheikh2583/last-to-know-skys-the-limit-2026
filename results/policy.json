@@ -3,41 +3,41 @@
   "skills": [
     {
       "name": "beginner",
-      "limit": 85,
+      "limit": 120,
       "patience": 1.5,
-      "delay": 4.4,
+      "delay": 1.6,
       "rules": {
         "at once": {
-          "mean": 821.6,
-          "standardError": 1.2
+          "mean": 950.8,
+          "standardError": 1.5
         },
         "always wait to the end": {
-          "mean": 1010.6,
-          "standardError": 2.1
+          "mean": 1141.5,
+          "standardError": 2.3
         },
         "only call on a glimpse": {
-          "mean": 735.6,
-          "standardError": 1.4
+          "mean": 861.2,
+          "standardError": 1.7
         },
         "best fixed delay": {
-          "mean": 1013.8,
-          "standardError": 2.1
+          "mean": 1084.5,
+          "standardError": 1.9
         },
         "tap where it vanished, at once": {
-          "mean": 147.1,
+          "mean": 634.1,
           "standardError": 0.2
         },
         "tap the middle, at the end": {
-          "mean": 20.2,
+          "mean": 22.9,
           "standardError": 0.6
         },
         "tap the end of the lane, at the end": {
-          "mean": 686.6,
-          "standardError": 2.5
+          "mean": 752,
+          "standardError": 2.8
         },
         "judge each call": {
-          "mean": 1033.7,
-          "standardError": 2.5
+          "mean": 1157.1,
+          "standardError": 2.4
         }
       }
     },
@@ -45,39 +45,39 @@
       "name": "average",
       "limit": 60,
       "patience": 1.25,
-      "delay": 4.4,
+      "delay": 3.2,
       "rules": {
         "at once": {
-          "mean": 982.3,
-          "standardError": 0.8
+          "mean": 1234.8,
+          "standardError": 1.4
         },
         "always wait to the end": {
-          "mean": 1373.9,
-          "standardError": 1.7
+          "mean": 1571,
+          "standardError": 2.1
         },
         "only call on a glimpse": {
-          "mean": 942,
-          "standardError": 1.3
+          "mean": 812.6,
+          "standardError": 2
         },
         "best fixed delay": {
-          "mean": 1373.4,
-          "standardError": 1.7
+          "mean": 1535.9,
+          "standardError": 2.3
         },
         "tap where it vanished, at once": {
-          "mean": 318.3,
+          "mean": 766.5,
           "standardError": 0.2
         },
         "tap the middle, at the end": {
-          "mean": 20.2,
+          "mean": 22.9,
           "standardError": 0.6
         },
         "tap the end of the lane, at the end": {
-          "mean": 686.6,
-          "standardError": 2.5
+          "mean": 752,
+          "standardError": 2.8
         },
         "judge each call": {
-          "mean": 1503.6,
-          "standardError": 2.1
+          "mean": 1680.5,
+          "standardError": 2.5
         }
       }
     },
@@ -85,39 +85,39 @@
       "name": "sharp",
       "limit": 40,
       "patience": 1,
-      "delay": 2.4,
+      "delay": 3.2,
       "rules": {
         "at once": {
-          "mean": 1078.4,
-          "standardError": 0.5
+          "mean": 1476.4,
+          "standardError": 0.7
         },
         "always wait to the end": {
-          "mean": 1708.6,
-          "standardError": 1
+          "mean": 2054.7,
+          "standardError": 1.6
         },
         "only call on a glimpse": {
-          "mean": 1170.9,
+          "mean": 586,
           "standardError": 0.9
         },
         "best fixed delay": {
-          "mean": 1732.2,
-          "standardError": 1.1
+          "mean": 2040.1,
+          "standardError": 1.8
         },
         "tap where it vanished, at once": {
-          "mean": 532.8,
-          "standardError": 0.2
+          "mean": 902,
+          "standardError": 0.1
         },
         "tap the middle, at the end": {
-          "mean": 20.2,
+          "mean": 22.9,
           "standardError": 0.6
         },
         "tap the end of the lane, at the end": {
-          "mean": 686.6,
-          "standardError": 2.5
+          "mean": 752,
+          "standardError": 2.8
         },
         "judge each call": {
-          "mean": 1904,
-          "standardError": 1.3
+          "mean": 2246.3,
+          "standardError": 1.8
         }
       }
     }

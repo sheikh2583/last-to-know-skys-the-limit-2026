@@ -375,12 +375,12 @@ test('a game for two takes about a minute', () => {
   assert.ok(Math.min(...lengths) > 50 && Math.max(...lengths) < 76, `${Math.min(...lengths)} to ${Math.max(...lengths)}`);
 });
 
-test('the game for one is dealt the same rounds as before', () => {
-  // Taken from the version published before there was a game for two.
+test('the game for one is dealt the rounds it always was for a seed', () => {
+  // Written down when levels and bonuses came in; anything that moves these numbers changes what players are dealt.
   const { rounds } = createLayout(20260101);
   const told = rounds.map(({ runners, target, glimpseAt }) => [
     runners.length, target, glimpseAt === null ? null : Number(glimpseAt.toFixed(4)), Math.round(runnerAt(runners[target], 5).x),
   ]);
-  assert.deepEqual(told, [[1, 0, null, 444], [1, 0, null, 534], [1, 0, 2.0688, 1069], [1, 0, 3.4185, 343], [2, 0, 3.1152, 1087], [3, 0, 1.7499, 405]]);
+  assert.deepEqual(told, [[1, 0, null, 619], [1, 0, null, 732], [1, 0, 2.6102, 868], [1, 0, 4.2646, 456], [2, 0, 3.8928, 941], [3, 0, 2.2192, 1197]]);
   assert.equal(startPlay(1).duel, null);
 });

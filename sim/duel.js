@@ -7,7 +7,7 @@ import { writeFileSync } from 'node:fs';
 import process from 'node:process';
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { DUEL, SCORING } from '../src/core/config.js';
-import { advanceDuel, createDuel, createDuelLayout, duelPhaseLength, settle, tapDuel, upNext } from '../src/core/duel.js';
+import { advanceDuel, CHANGE, createDuel, createDuelLayout, duelPhaseLength, settle, tapDuel, upNext } from '../src/core/duel.js';
 import { runnerAt, SEEN } from '../src/core/layout.js';
 import { distance, headingAt, pathLength, pointAt } from '../src/core/path.js';
 import { Random } from '../src/core/random.js';
@@ -120,7 +120,7 @@ function laneEnd(place) {
   for (let i = 0; i < 4000; i++) {
     for (const round of createDuelLayout(50_000_000 + i * 13).rounds) {
       const runner = round.runners[round.target];
-      const at = place ? 2 + DUEL.change + 0.3 + DUEL.turn - 0.1 : DUEL.turn - 0.1;
+      const at = place ? 2 + CHANGE + DUEL.turn - 0.1 : DUEL.turn - 0.1;
       const spot = pointAt(runner.lane, pathLength(runner.lane) - 130);
       points.push(pointsFor(distance(spot, runnerAt(runner, SEEN + at)), SCORING.multiplierEnd, 1));
     }

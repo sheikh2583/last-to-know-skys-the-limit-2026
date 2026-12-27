@@ -1,10 +1,10 @@
-import { ROUNDS, TIMING } from './config.js';
+import { TIMING } from './config.js';
 import { runnerAt, SEEN } from './layout.js';
 import { distance } from './path.js';
-import { gradeFor, multiplierAt, pointsFor } from './scoring.js';
+import { gradeFor, multiplierAt, rewardFor, streakOf } from './scoring.js';
 
 /**
- * One play of six rounds, as a state machine with no clock of its own: every change comes from
+ * One play, as a state machine with no clock of its own: every change comes from
  * `advance(state, seconds)` or `tap(state, call)`, and both return a new state.
  *
  * intro -> watch -> closing -> cover -> hold -> reveal -> (next round) ... -> done
@@ -23,7 +23,9 @@ import { gradeFor, multiplierAt, pointsFor } from './scoring.js';
  * @property {import('./path.js').Point} truth where the runner was at that moment
  * @property {number | null} miss px, null when no call was made
  * @property {number} multiplier
- * @property {number} points
+ * @property {number} points bonuses included
+ * @property {number} stars 0 to 3
+ * @property {import('./scoring.js').Bonus[]} bonuses
  * @property {{id: import('./scoring.js').GradeId, word: string}} grade
  */
 
@@ -85,6 +87,8 @@ function lock(state, call, crowd) {
   const truth = runnerAt(runners[target], SEEN + held);
   const miss = call ? distance(call, truth) : null;
   const multiplier = multiplierAt(held, glimpseAt);
+  const grade = gradeFor(miss);
+  const run = streakOf([...state.results, { grade }]);
   /** @type {RoundResult} */
   const result = {
     call,
@@ -92,8 +96,8 @@ function lock(state, call, crowd) {
     truth,
     miss,
     multiplier,
-    points: miss === null ? 0 : pointsFor(miss, multiplier, spec.weight),
-    grade: gradeFor(miss),
+    ...rewardFor({ miss, multiplier, weight: spec.weight, run, gold: state.layout.gold === state.round }),
+    grade,
   };
   return {
     ...state,
@@ -122,7 +126,7 @@ function nextPhase(state, crowd) {
     case 'hold':
       return { ...state, phase: 'reveal', clock: 0 };
     case 'reveal':
-      return state.round + 1 < ROUNDS.length
+      return state.round + 1 < state.layout.rounds.length
         ? { ...state, round: state.round + 1, phase: 'intro', clock: 0 }
         : { ...state, phase: 'done', clock: 0 };
     default:
@@ -166,7 +170,7 @@ export function totalScore(results) {
 }
 
 /**
- * @typedef {{score: number, averageMiss: number | null, best: {round: number, points: number, miss: number} | null, pointer: Pointer}} Summary
+ * @typedef {{score: number, stars: number, averageMiss: number | null, best: {round: number, points: number, miss: number} | null, pointer: Pointer}} Summary
  */
 
 /**
@@ -191,6 +195,7 @@ export function summarise(state, hand = 'mouse') {
   });
   return {
     score: totalScore(state.results),
+    stars: state.results.reduce((sum, { stars }) => sum + stars, 0),
     averageMiss: calls ? missed / calls : null,
     best,
     pointer: calls ? (mouse ? 'mouse' : 'touch') : hand,

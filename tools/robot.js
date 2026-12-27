@@ -9,7 +9,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 const TRUTH = `(async () => {
   const { runnerAt, SEEN } = await import('./src/core/layout.js');
   const { screen, session } = lastToKnow.kiosk;
-  if (screen !== 'play' || session.phase !== 'cover') return null;
+  if ((screen !== 'play' && screen !== 'practice') || session.phase !== 'cover') return null;
   const round = session.layout.rounds[session.round];
   return runnerAt(round.runners[round.target], SEEN + session.clock);
 })()`;
@@ -33,9 +33,10 @@ const LEFTOVERS = `(() => {
     kiosk.refused && 'a refusal is still showing',
     kiosk.summary && 'a result is still held',
     kiosk.saved && 'a saved score is still marked',
+    kiosk.next && 'a practice round is still held',
     (kiosk.duel || kiosk.winner) && 'a game for two is still held',
     !kiosk.demo && 'the demonstration is not running',
-    ...['result', 'board', 'winner', 'warning', 'turn', 'both', 'plates', 'verdict'].map((id) => shown(id) && id + ' is still showing'),
+    ...['result', 'board', 'winner', 'warning', 'turn', 'both', 'coach', 'ring', 'plates', 'verdict'].map((id) => shown(id) && id + ' is still showing'),
     !shown('attract') && 'the attract screen is hidden',
     getComputedStyle(document.getElementById('hud')).display !== 'none' && 'the round and score are still showing',
     document.activeElement !== document.body && 'something still has the focus',
@@ -85,12 +86,15 @@ export class Robot {
   }
 
   /**
-   * Presses something on the page, in the middle.
+   * Presses something on the page, in the middle, once it has stopped sliding in.
    * @param {string} selector
    */
   async press(selector) {
-    const [x, y] = await this.page.run(`(() => {
-      const box = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+    const [x, y] = await this.page.run(`(async () => {
+      const target = document.querySelector(${JSON.stringify(selector)});
+      const moving = document.getAnimations().filter(({ effect }) => effect.getComputedTiming().endTime !== Infinity && effect.target.contains(target));
+      await Promise.all(moving.map((one) => one.finished.catch(() => {})));
+      const box = target.getBoundingClientRect();
       return [box.left + box.width / 2, box.top + box.height / 2];
     })()`);
     this.touched = performance.now();
@@ -105,13 +109,37 @@ export class Robot {
     return this.wait(`lastToKnow.kiosk.screen === '${screen}'`, seconds);
   }
 
-  /** @param {boolean} [two] a game for two */
-  async start(two = false) {
+  /**
+   * @param {boolean} [two] a game for two
+   * @param {boolean} [practise] plays the practice round first, instead of skipping it
+   */
+  async start(two = false, practise = false) {
+    await this.open(two);
+    if (practise) {
+      await this.callInPractice();
+      await this.press('#go');
+    } else {
+      await this.settled();
+      await this.press('#skip-practice');
+    }
+    await this.arrive(two ? 'duel' : 'play', 1);
+  }
+
+  /** Makes the call of the practice round and waits for the way on. @param {{x: number, y: number}} [off] */
+  async callInPractice(off = { x: 0, y: 0 }) {
+    await this.wait(`lastToKnow.kiosk.session.phase === 'cover' && lastToKnow.kiosk.session.clock > 1.8`, 15);
+    const aim = await this.aimAt(await this.page.run(TRUTH), off);
+    await this.wait(`!document.getElementById('go').hidden`, 8);
+    return aim;
+  }
+
+  /** From the start screen to the practice round. @param {boolean} [two] */
+  async open(two = false) {
     await this.arrive('attract');
     // Straight after "Next player" the page still carries the last screen's mark for a frame, so ask the game as well.
     await this.settled();
     await this.press(two ? '#pair' : '#play');
-    await this.arrive(two ? 'duel' : 'play', 1);
+    await this.arrive('practice', 1);
   }
 
   /**

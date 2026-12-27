@@ -4,7 +4,7 @@ Text for each field. Numbers match the files in `results/`.
 
 **Project name:** Last to Know
 
-**Elevator pitch (under 200 characters):** The queue knows the answer before the player does, and gets to call a square first. A one-minute booth game: a runner vanishes under cloud, and you tap where it is now.
+**Elevator pitch (under 200 characters):** The queue knows the answer before the player does, and gets to call a square first. A quick booth game: a runner vanishes under cloud, and you tap where it is now.
 
 **Category:** Event Mini Game
 
@@ -14,7 +14,7 @@ Text for each field. Numbers match the files in `results/`.
 
 **Built with:** javascript, html5, css3, canvas, web-audio, broadcastchannel, service-worker, node.js, webstorm, claude-code
 
-**Pictures, in this order** (all in `docs/screenshots`): `crowd-knows.png`, `locked.png`, `crowd-cover.png`, `two-reveal.png`, `reveal-three.png`, `phone-reveal.png`, `result.png`, `crowd-board.png`, `attract.png`
+**Pictures, in this order** (all in `docs/screenshots`): `reveal-three.png`, `crowd-knows.png`, `locked.png`, `practice-call.png`, `result.png`, `two-reveal.png`, `crowd-cover.png`, `phone-reveal.png`, `crowd-board.png`, `attract.png`
 
 ## Inspiration
 
@@ -26,17 +26,27 @@ We also wanted it to use the habit competitive players rely on all match: glance
 
 **The queue knows before the player does.** You tap where a hidden runner is; everyone behind you has already seen whether you are right.
 
-Runners cross a court seen from above. Clouds roll in and hide them, but they keep moving. **Tap where they are now.** A multiplier climbs while you wait, so a late call is worth more if it is still close. From round 3 the clouds part once, at a moment you cannot predict, and looking sends your multiplier back to 1×. Call now, or hold your nerve? Six rounds, about a minute, one tap each.
+Runners cross a court seen from above. Clouds roll in and hide them, but they keep moving. **Tap where they are now.** A multiplier climbs while you wait, so a late call is worth more if it is still close. From round 3 the clouds part once, at a moment you cannot predict, and looking sends your multiplier back to 1×. Call now, or hold your nerve? Six levels, under a minute and a half, one tap each.
 
 **The queue plays on its own screen.** It is stuck under the same clouds, marked out in 18 squares, and it says "Shout a spot, like D2". The moment the player's call is locked, the crowd's screen clears: "It was in A2". The player finds out a second and a half later. Those are the best seconds in the game: everybody knows except you.
 
+**Pip shows you how.** Pip, a small yellow bird with strong opinions, walks a new player through one slow practice round: follow the runner, watch the clouds close, tap where it is. It waits as long as you need, it can be skipped, and "Play again" goes straight back into the game.
+
+**There is always something to play for:**
+
+- **Six named levels**, from First flight to the Grand finale, where three runners are worth double.
+- **Up to three stars a call**, 18 in a play.
+- **Bonuses** for a bullseye, for good calls in a row, and for scoring in the golden level, which moves around from play to play.
+- **Six ranks**, from Rookie to Legend, with the points to the next one on screen.
+- **Pip grows with every play**, whoever plays it. New levels bring a cap, a scarf, headphones, and in the end a crown. The whole queue raises the same bird.
+
 Then a score, three letters, separate boards for mouse and touch, and the next person is up.
 
-**Bring a friend.** The Two players button starts a duel on the same screen, with one mouse or one touchscreen. Player 1 calls and the screen says only "Locked in". The machine changes hands, the clouds part for a third of a second, and player 2 calls the same runner. Then both calls appear at once. Four rounds, about a minute, who goes first swaps every round, and one winner. The crowd follows both, and still knows first.
+**Bring a friend.** The Two players button starts a duel on the same screen, with one mouse or one touchscreen. Player 1 calls and the screen says only "Locked in". The machine changes hands, the clouds part for under half a second, and player 2 calls the same runner. Then both calls appear at once. Four rounds, about 75 seconds, who goes first swaps every round, and one winner. The crowd follows both, and still knows first.
 
 **It is built to run a booth:**
 
-- One tap to start. No registration, no tutorial, nothing for staff to explain.
+- One tap to start. No registration, and Pip does the explaining, so staff don't have to.
 - It resets itself from anywhere, including when someone walks away in the middle.
 - No Wi-Fi after the first visit. The game and the second screen talk inside the computer.
 - Live leaderboard on the second monitor, right next to the game, with the score to beat.
@@ -45,17 +55,17 @@ Then a score, three letters, separate boards for mouse and touch, and the next p
 
 ## How we know it holds up
 
-- **600 plays, ten games at a time, 0 faults.** A robot tapped, saved, skipped, hammered the glass and walked off halfway, alone and in pairs, at eight times normal speed. After every play the machine was clean for the next person. Half an hour at booth speed held 100 frames a second, with 6 slow frames in 181,078, and memory settled at 2.4 MB.
+- **600 plays, ten games at a time, 0 faults.** A robot practised, tapped, saved, skipped, hammered the glass and walked off halfway, alone and in pairs, at eight times normal speed. After every play the machine was clean for the next person.
 - **The crowd screen gives nothing away.** A robot read its messages and its pixels in a full play and found no trace of a runner before the call was locked. The crowd was then told within 10 milliseconds. With two players it stays in the dark until both calls are in.
 - **Paying attention wins.** Simulated players tried seven simple rules, 20,000 plays each at three skill levels. Judging each call beat all of them.
-- **Two players, no better seat.** Over 20,000 simulated duels between equal players at each of three skill levels, player 1 won 50.1% to 50.5%.
-- **99 unit tests and 139 checks on the finished game**, all passing: offline play, touch, and whole plays at eleven window sizes from a small phone to a full HD screen, each turned in the middle of a round. Every result is in the repository with the command that made it.
+- **Two players, no better seat.** Over 20,000 simulated duels between equal players at each of three skill levels, player 1 won 50.0% to 50.4%.
+- **111 unit tests and 172 checks on the finished game**, all passing: offline play, touch, the practice round, and whole plays at eleven window sizes from a small phone to a full HD screen, each turned in the middle of a round. Every result is in the repository with the command that made it.
 
 ## How we built it
 
 Plain JavaScript, with no dependencies and no build step. The clouds, the lettering and the sounds are all generated by code. The rules live in a core that never reads a clock or a random number, so whole evenings of play can be simulated in seconds. One function decides what each screen may know about a round, and nothing else about the round is sent to the crowd window. Under cloud, that message does not say where any runner is, so there is nothing to leak.
 
-The entrant directed the project: set the goal and the bar for quality, chose the name, decided it had to work on phones as well as desktops, set up WebStorm with its MCP server, and decided to add the two-player round. Claude Code worked out the design and wrote the code under that direction, with WebStorm 2026.3 open on the project.
+I directed the project. I set the goal and the bar for quality, chose the name, decided it had to work on phones as well as desktops, and added the two-player round. Then I playtested it and raised the bar: a guide character who teaches it, levels, bonuses, a gentler pace and a reason to play again. I set up WebStorm with its MCP server, and Claude Code worked out the rules in detail and wrote the code under my direction, with WebStorm 2026.3 open on the project.
 
 ### What WebStorm did
 
@@ -70,6 +80,8 @@ Every step is in the log: https://github.com/sheikh2583/last-to-know-skys-the-li
 
 ## Challenges we ran into
 
+Making it easy to start and still hard to master. After a playtest we gave runners a gentler pace and the clouds more time, and added the practice round. Then every simulation was run again: judging each call still beats every simple trick.
+
 Making the choice real. In our first rules a glimpse was free, and simulated players showed that always waiting did as well as judging each call. Giving the glimpse a price turned a nice effect into the best decision in the game.
 
 And the phone. The court is wide and a phone is tall, so on an upright phone the court turns a quarter while the words stay level, and turning the phone in the middle of a round does not disturb it.
@@ -78,11 +90,11 @@ The last bug was the best hidden. Every test passed, and yet now and then a name
 
 ## Accomplishments that we're proud of
 
-The second and a half between the crowd knowing and the player knowing. And a machine that looks after itself: the robot could not find a way to leave it in a mess for the next person.
+The second and a half between the crowd knowing and the player knowing. A bird that a whole queue can raise together. And a machine that looks after itself: the robot could not find a way to leave it in a mess for the next person.
 
 ## What we learned
 
-Tests share the blind spots of whoever wrote them. The finds that mattered came from outside the code: a simulation that broke the rules, an IDE that saw what green tests could not, and a reviewer with no history.
+Tests share the blind spots of whoever wrote them. The finds that mattered came from outside the code: a simulation that broke the rules, an IDE that saw what green tests could not, a reviewer with no history, and a playtest that asked for a reason to come back.
 
 ## What's next for Last to Know
 
