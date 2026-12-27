@@ -22,7 +22,7 @@ const APART = 230;
 const TOWER_CLEAR = 130;
 
 /** When a runner reaches its tower, in seconds after the clouds close. */
-const TURNING = Object.freeze({ earliest: 1.2, latest: 3.8 });
+const TURNING = Object.freeze({ earliest: 1.6, latest: 5.3 });
 
 /** Seconds from the runner setting off to the clouds closing. */
 export const SEEN = TIMING.watch + TIMING.closing;
