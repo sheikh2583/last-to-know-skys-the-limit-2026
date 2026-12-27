@@ -1,31 +1,39 @@
 # Video script
 
-The narration of the finished film, word for word. It runs 2 minutes 26 seconds, in English, with subtitles.
+The narration of the finished film, word for word: https://youtu.be/zqmftRj5DF0. It runs 1 minute 30 seconds, in English, with subtitles. The game screens are recordings of the game; the players and the crowd are drawn.
 
-| From | On screen | Voice |
-|---|---|---|
-| 0:00 | Round 4, full screen. The player makes a call. The queue's screen wipes in with the answer, then the player's screen clears: 22.5 m off. | "The player has made the call. The people in the queue already know it was wrong. The player is the last to know." |
-| 0:11 | Both screens side by side, with a queue drawn in front of them. | "At an event booth, one person plays and everyone else waits. In this one-minute game, the whole queue plays too." |
-| 0:20 | Round 1 on the player's screen: runner, clouds, multiplier climbing, call, answer. | "A runner crosses the court. Then the clouds close, but the runner keeps moving. Waiting longer makes the call worth more. Each round takes one tap." |
-| 0:31 | Round 2 on the queue's screen only, with its squares. It was in E2. | "Now stand in the queue. You have your own screen, and your own guess. Where is the green square? Pick a spot. E2. Did you get it?" |
-| 0:41 | Round 3. The clouds part and the multiplier drops. The queue sees the answer first. | "The clouds can open for a moment, but that glimpse resets the multiplier. The player finds out a second and a half later, from the screen, or from your face." |
-| 0:51 | Round 5, two runners. | "Then there are two runners. You learn which one to call after both are hidden." |
-| 1:00 | Round 6, three runners, double points. Dead on, on both screens. | "The last round has three, and double points." |
-| 1:08 | The final score and three letters. | "The player leaves a score and three letters, and the game is ready for the next person." |
-| 1:13 | Round 1 of a game for two. Player 1 calls, the players change places, player 2 calls. The queue sees both answers first. | "Bring a friend, and two players share the same runner. Player one makes a call. The runner shows itself for a moment. Then it is player two's turn. Now two people are the last to know." |
-| 1:29 | The last round for two. Player 1 is 50 points down and wins it with the final call, half a metre off. | "Player one is behind, with one call left. After four rounds, there is a winner." |
-| 1:40 | The stylesheet in WebStorm, with the inspection's count: 22 errors, then 0. | "It is built for a busy booth. WebStorm inspected the whole project, and caught 22 errors that every test had missed. One fix cleared them all." |
-| 1:49 | A bar chart of simulated players of average skill: 1,504 for thinking about each call, 1,374 for always waiting. | "Skill pays. In simulated play, thinking about each call beats always waiting, at every skill level." |
-| 1:56 | Nine games at once, at eight times normal speed. | "A robot played 600 times, ten games at once. Every time, the game was ready for the next person." |
-| 2:04 | The game at a phone's size, upright and then on its side. | "It fits a phone too, and after the first visit it needs no Wi-Fi." |
-| 2:11 | A last round, 446 points behind the leader. The call locks, and the answer is not shown. | "Another day, another player, and one last call to catch the leader." |
-| 2:19 | The queue, then the name of the game and its address. | "Everyone in the queue already knows." |
-
-## What is real in it
-
-- The game is the real one, with both screens recorded together. A script makes every tap, so no real players are shown, and the names on the boards are made up.
-- The people in the queue are drawn. The phone is the live game at a phone's size, inside a drawn frame.
-- The WebStorm pictures are captures of the editor, with the error count enlarged. The inspection is step 15 of the [log](jetbrains-log.md).
-- The chart shows simulated players of average skill. All three skill levels are in [results/policy.md](../results/policy.md).
-- The soak is in [results/soak.md](../results/soak.md): 600 plays, ten at a time. The film shows nine windows, recorded separately.
-- The narration is a synthetic voice.
+| From | Voice |
+|---|---|
+| 0:00 | This is Nia, and everyone behind her is trying not to laugh! |
+| 0:03 | Here's why. |
+| 0:03 | It's a simple game. |
+| 0:04 | Watch the runner! |
+| 0:05 | Clouds cover it, but it keeps moving, and Nia has to tap where she thinks it is now! |
+| 0:09 | Got it! Easy. |
+| 0:10 | But the people behind her have their own screen, and it already shows that she's wrong! |
+| 0:15 | Oh, no. |
+| 0:16 | Shh! Act normal! |
+| 0:21 | What?! |
+| 0:23 | This is Last to Know, the game where the crowd finds out before you do! |
+| 0:27 | So Nia tries again. |
+| 0:28 | If she waits longer before tapping, she scores up to three times more, but it gets harder to guess! |
+| 0:34 | Wait for it. Wait for it. Now! |
+| 0:38 | The people waiting can play too. |
+| 0:40 | They shout which square they think it's in! |
+| 0:41 | B three! |
+| 0:42 | D two! |
+| 0:43 | D2 is right, but nobody tell Nia! |
+| 0:45 | Then it gets harder. |
+| 0:46 | Runners turn corners, and more of them join in! |
+| 0:50 | Three of them?! |
+| 0:51 | On her last try, there are three runners, and she has to find the blue one! |
+| 0:55 | Once again, the others see the answer first! |
+| 0:57 | Why are you all smiling? |
+| 0:59 | Because she got it exactly right, for double points! |
+| 1:04 | And that puts Nia at the top of today's scores! |
+| 1:06 | Two friends can also play against each other! |
+| 1:11 | And once, we were the last to know! |
+| 1:13 | WebStorm found 22 errors in our code that all our tests had missed! |
+| 1:17 | It fits on your phone, and after your first visit, it works without Wi-Fi too! |
+| 1:21 | And now Nia's the one behind you, trying not to laugh! |
+| 1:25 | Your turn! |
