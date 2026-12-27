@@ -455,7 +455,10 @@ function drawTotal(score, rank) {
   counted = step;
 }
 
-/** @param {HTMLElement} holder @param {number} along 0 to 1 */
+/**
+ * @param {HTMLElement} holder
+ * @param {number} along 0 to 1
+ */
 function fillBar(holder, along) {
   const bar = holder.querySelector('.bar i');
   if (bar instanceof HTMLElement) bar.style.transform = `scaleX(${along.toFixed(3)})`;
