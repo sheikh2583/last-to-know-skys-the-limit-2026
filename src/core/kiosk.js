@@ -2,15 +2,16 @@ import { COURT, FIELD } from './config.js';
 import { advanceDuel, createDuel, createDuelLayout, settle, tapDuel } from './duel.js';
 import { createLayout, runnerAt, SEEN } from './layout.js';
 import { checkName, cleanName } from './names.js';
+import { advancePractice, createPracticeLayout } from './practice.js';
 import { Random } from './random.js';
 import { advance, createSession, currentRound, summarise, tap } from './session.js';
 
 /**
- * Everything around a play: attract, play, result, board and back again. Like the session it has no clock and
+ * Everything around a play: attract, practice, play, result, board and back again. Like the session it has no clock and
  * no randomness of its own; seeds are handed in.
  */
 
-/** @typedef {'attract' | 'play' | 'result' | 'board' | 'duel' | 'winner'} Screen the last two belong to the game for two */
+/** @typedef {'attract' | 'practice' | 'play' | 'result' | 'board' | 'duel' | 'winner'} Screen the last two belong to the game for two */
 
 /**
  * @typedef {object} Kiosk
@@ -24,6 +25,7 @@ import { advance, createSession, currentRound, summarise, tap } from './session.
  * @property {boolean} refused the last name was not allowed
  * @property {import('./session.js').Summary | null} summary
  * @property {{id: number, rank: number} | null} saved
+ * @property {'play' | 'duel' | null} next what the practice round leads to, during one
  * @property {import('./duel.js').Duel | null} duel the game for two, while there is one
  * @property {import('./duel.js').DuelResult | null} winner how it ended
  */
@@ -40,9 +42,9 @@ export const WARNING_TIME = 6;
  * Extra seconds allowed during a play: the length of the longest round. There is nothing to touch between calls, so
  * someone who lets one round go by is still playing.
  */
-export const PLAY_GRACE = 13;
+export const PLAY_GRACE = 16;
 /**
- * The same for two players. Someone whose partner has gone can have nothing to do for 23 seconds, from calling first in
+ * The same for two players. Someone whose partner has gone can have nothing to do for 29 seconds, from calling first in
  * one round to calling second in the next.
  */
 export const DUEL_GRACE = 20;
@@ -71,6 +73,7 @@ export function createKiosk(seed) {
     refused: false,
     summary: null,
     saved: null,
+    next: null,
     duel: null,
     winner: null,
   };
@@ -94,6 +97,27 @@ export function startPlay(seed, hand = 'mouse') {
  */
 export function startDuel(seed, hand = 'mouse') {
   return { ...createKiosk(seed), screen: 'duel', demo: null, hand, duel: createDuel(createDuelLayout(seed)) };
+}
+
+/**
+ * Starts the practice round that comes before a play.
+ * @param {number} seed
+ * @param {import('./session.js').Pointer} hand
+ * @param {'play' | 'duel'} next
+ * @returns {Kiosk}
+ */
+export function startPractice(seed, hand, next) {
+  return { ...createKiosk(seed), screen: 'practice', demo: null, hand, next, session: createSession(createPracticeLayout(seed)) };
+}
+
+/**
+ * On from practice, at whatever point, to what it was for.
+ * @param {Kiosk} kiosk
+ * @param {number} seed
+ * @returns {Kiosk}
+ */
+export function leavePractice({ hand, next }, seed) {
+  return (next === 'duel' ? startDuel : startPlay)(seed, hand);
 }
 
 /**
@@ -134,6 +158,9 @@ export function advanceKiosk(kiosk, seconds, { crowd, idleLimit, newSeed }) {
       const session = demoStep(kiosk, seconds, crowd);
       return session.phase === 'done' ? createKiosk(newSeed()) : { ...next, session };
     }
+    case 'practice':
+      return next.idle >= limitFor(kiosk, idleLimit) ? createKiosk(newSeed())
+        : { ...next, session: advancePractice(kiosk.session, seconds, { crowd }) };
     case 'play': {
       if (next.idle >= limitFor(kiosk, idleLimit)) return createKiosk(newSeed());
       const session = advance(kiosk.session, seconds, { crowd });
@@ -182,7 +209,7 @@ export function onCourt({ x, y }) {
  * @returns {Kiosk}
  */
 export function callOn(kiosk, call, crowd) {
-  if (kiosk.screen !== 'play' && kiosk.screen !== 'duel') return kiosk;
+  if (kiosk.screen !== 'practice' && kiosk.screen !== 'play' && kiosk.screen !== 'duel') return kiosk;
   if (!onCourt(call)) return touchKiosk(kiosk);
   if (kiosk.duel) return { ...kiosk, idle: 0, duel: tapDuel(kiosk.duel, call, { crowd }) };
   return { ...kiosk, idle: 0, session: tap(kiosk.session, call, { crowd }) };
@@ -233,7 +260,7 @@ export function showBoard(kiosk, saved) {
  * @param {Kiosk} kiosk
  * @param {number} idleLimit
  */
-const limitFor = ({ screen }, idleLimit) => idleLimit + (screen === 'play' ? PLAY_GRACE : screen === 'duel' ? DUEL_GRACE : 0);
+const limitFor = ({ screen }, idleLimit) => idleLimit + (screen === 'play' || screen === 'practice' ? PLAY_GRACE : screen === 'duel' ? DUEL_GRACE : 0);
 
 /**
  * Seconds left before an unattended play or result is dropped, or null if that is not close.
@@ -241,7 +268,7 @@ const limitFor = ({ screen }, idleLimit) => idleLimit + (screen === 'play' ? PLA
  * @param {number} idleLimit
  */
 export function warningFor(kiosk, idleLimit) {
-  if (kiosk.screen !== 'play' && kiosk.screen !== 'result' && kiosk.screen !== 'duel') return null;
+  if (kiosk.screen === 'attract' || kiosk.screen === 'board' || kiosk.screen === 'winner') return null;
   const left = limitFor(kiosk, idleLimit) - kiosk.idle;
   return left <= WARNING_TIME ? Math.max(0, left) : null;
 }

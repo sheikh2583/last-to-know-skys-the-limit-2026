@@ -1,4 +1,4 @@
-import { STAGE } from '../core/config.js';
+import { SCORING, STAGE } from '../core/config.js';
 import { squareAt } from '../core/grid.js';
 import { advanceView, kindName } from '../core/view.js';
 import { Arena } from '../view/arena.js';
@@ -45,6 +45,9 @@ function wordsFor({ screen, view, result, saved, winner }) {
   if (screen === 'board' && result) {
     return { line: `${ordinal(result.rank)} today, by ${result.pointer}`, subline: saved === null ? '' : 'Who is next?' };
   }
+  if (screen === 'practice' && !view.reveal && view.phase !== 'cover') {
+    return { line: 'A practice round', subline: 'You can guess too. Watch the runner' };
+  }
   if (view.reveal) {
     const playerKnows = view.phase === 'reveal';
     return {
@@ -57,7 +60,10 @@ function wordsFor({ screen, view, result, saved, winner }) {
   if (view.phase === 'cover') {
     return { line: 'Shout a spot, like D2', subline: `Where is the ${kindName(view.target ?? 0)} now?`, kind: view.target };
   }
-  return { line: `Round ${view.round + 1} of ${view.rounds}`, subline: view.hint };
+  return {
+    line: `Level ${view.round + 1} of ${view.rounds}`,
+    subline: view.gold ? `Golden level: ${SCORING.gold} extra` : view.streak >= 2 ? `${view.streak} in a row. Can it last?` : view.hint,
+  };
 }
 
 /**
@@ -119,13 +125,14 @@ everyFrame((seconds, now) => {
   }
   state = { ...state, view: advanceView(state.view, seconds * state.speed) };
   const { screen, view, boards, result, saved, hand, winner } = state;
-  const playing = screen === 'attract' || screen === 'play' || screen === 'duel';
+  const playing = screen === 'attract' || screen === 'practice' || screen === 'play' || screen === 'duel';
   const shown = playing ? view : null;
   if (screen !== 'result' && screen !== 'winner') scoredAt = -1;
   else if (scoredAt < 0) scoredAt = now;
   arena.draw(shown, now, (screen === 'winner' && winner?.winner !== null) || (screen === 'result' && result?.rank === 1 && result.score) ? now - scoredAt : 0);
   drawVerdict(shown, court);
-  drawFuse(shown);
+  // Nothing runs out in practice.
+  drawFuse(screen === 'practice' ? null : shown);
   drawFinale(shown);
   drawPlates(shown);
   drawTurn(shown);

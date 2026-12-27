@@ -1,7 +1,7 @@
 {
   "name": "Last to Know",
   "short_name": "Last to Know",
-  "description": "A one-minute booth game about map awareness.",
+  "description": "A quick booth game about map awareness.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

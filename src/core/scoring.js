@@ -42,8 +42,35 @@ export function gradeFor(miss) {
   return { id: 'lost', word: 'Lost them' };
 }
 
+/** @typedef {{id: 'bullseye' | 'streak' | 'gold', points: number}} Bonus */
+
+/** Stars for one call, from what it scored before any bonus. @param {number} worth closeness times multiplier, 0 to 3 */
+export const starsFor = (worth) => (worth >= 2.5 ? 3 : worth >= 1.5 ? 2 : worth > 0 ? 1 : 0);
+
 /**
- * Calls in a row, up to the last one, that were Close or better. For show only: it earns nothing.
+ * Everything one call earns in a game for one.
+ * @param {{miss: number | null, multiplier: number, weight: number, run: number, gold: boolean}} call
+ *   run: good calls in a row, this one included; gold: this is the golden level
+ * @returns {{points: number, stars: number, bonuses: Bonus[]}}
+ */
+export function rewardFor({ miss, multiplier, weight, run, gold }) {
+  if (miss === null) return { points: 0, stars: 0, bonuses: [] };
+  const plain = pointsFor(miss, multiplier, weight);
+  /** @type {Bonus[]} */
+  const extra = [
+    ...(run >= 2 ? [{ id: /** @type {const} */ ('streak'), points: SCORING.streakStep * (run - 1) }] : []),
+    ...(gold && plain > 0 ? [{ id: /** @type {const} */ ('gold'), points: SCORING.gold }] : []),
+  ];
+  return {
+    points: extra.reduce((sum, { points }) => sum + points, plain),
+    stars: starsFor(closenessAt(miss) * multiplier),
+    // The bullseye is part of the plain points already; it is listed so the player sees it.
+    bonuses: [...(miss <= SCORING.deadOn ? [{ id: /** @type {const} */ ('bullseye'), points: SCORING.bonus * weight }] : []), ...extra],
+  };
+}
+
+/**
+ * Calls in a row, up to the last one, that were Close or better.
  * @param {readonly {grade: {id: GradeId}}[]} results
  */
 export function streakOf(results) {

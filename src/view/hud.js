@@ -113,5 +113,6 @@ export function drawFuse(view) {
 /** Opens the round that counts double. @param {import('../core/view.js').View | null} view */
 export function drawFinale(view) {
   byId('stage').classList.toggle('double', view?.weight === 2);
+  byId('stage').classList.toggle('golden', view?.gold === true && !view.duel);
   byId('finale').hidden = !(view?.weight === 2 && view.phase === 'intro');
 }

@@ -1,20 +1,25 @@
 import { addEntry, boardLines, rankFor, topEntries } from '../core/board.js';
 import {
-  advanceKiosk, callOn, createKiosk, deleteLetter, onCourt, showBoard, startDuel, startPlay, submitName, touchKiosk, typeLetter, warningFor,
+  advanceKiosk, callOn, createKiosk, deleteLetter, leavePractice, onCourt, showBoard, startDuel, startPlay, startPractice, submitName, touchKiosk, typeLetter, warningFor,
 } from '../core/kiosk.js';
 import { SCORING } from '../core/config.js';
 import { duelViewFor } from '../core/duel-view.js';
+import { runnerAt, SEEN } from '../core/layout.js';
+import { levelOf, rankOf, xpFor } from '../core/rewards.js';
 import { formatMetres } from '../core/scoring.js';
+import { currentRound } from '../core/session.js';
 import { kindName, viewFor, viewKey } from '../core/view.js';
 import { Arena, DUEL_REVEAL, REVEAL, SHARPNESS } from '../view/arena.js';
 import { fillBoard } from '../view/boards.js';
+import { drawCoach } from '../view/coach.js';
 import { frameFor, toCourt } from '../view/frame.js';
 import {
   badge, byId, chaseText, drawFinale, drawFuse, formatScore, ordinal, warningStep, write, writeAll,
 } from '../view/hud.js';
 import { Pace } from '../view/pace.js';
+import { drawPip } from '../view/pip.js';
 import { everyFrame, fitStage } from '../view/stage.js';
-import { drawVerdict } from '../view/verdict.js';
+import { dressPip, drawVerdict } from '../view/verdict.js';
 import { drawBoth, drawPlates, drawTurn, drawWinner, nameOf, tag } from '../view/versus.js';
 import { PlayerLink } from './link.js';
 import { Sound } from './sound.js';
@@ -57,6 +62,9 @@ let hand = 'mouse';
 /** Why the last tap was not a call, for a moment afterwards. */
 let note = { early: false, until: 0 };
 let counted = -1;
+/** Pip before the play that has just ended, to show what it gained. */
+let grownFrom = storage.growth.xp;
+let cheered = false;
 let hurried = -1;
 const pace = new Pace(SHARPNESS.length);
 
@@ -73,13 +81,24 @@ const shortBoard = (pointer) => boardLines(storage.board, pointer, 4, kiosk.save
 
 /* Input ------------------------------------------------------------------------------------------------------ */
 
-/** @param {typeof startPlay} [start] a game for one, unless told otherwise */
-function begin(start = startPlay) {
+/** A practice round, and then a play. @param {'play' | 'duel'} [next] a game for one, unless told otherwise */
+function begin(next = 'play') {
   // The moment's pause is for whoever tapped Skip or Next player twice.
   if (kiosk.screen !== 'attract' || arrived < SETTLE) return;
   sound.wake();
   sound.begin();
-  kiosk = start(newSeed(), hand);
+  kiosk = startPractice(newSeed(), hand, next);
+}
+
+/** From practice to the game itself. */
+function goOn() {
+  if (kiosk.screen !== 'practice') return;
+  sound.begin();
+  kiosk = leavePractice(kiosk, newSeed());
+}
+
+function practiseAgain() {
+  if (kiosk.screen === 'practice') kiosk = startPractice(newSeed(), hand, kiosk.next ?? 'play');
 }
 
 /**
@@ -131,9 +150,9 @@ stage.addEventListener('pointerdown', (event) => {
     const target = /** @type {Node} */ (event.target);
     if (byId('watch').contains(target)) return;
     // Anywhere else starts a game for one, but a near miss on this button was meant for it.
-    if (!byId('play').contains(target) && near(byId('pair'), event)) begin(startDuel);
+    if (!byId('play').contains(target) && near(byId('pair'), event)) begin('duel');
     else begin();
-  } else if (kiosk.screen === 'play' || kiosk.screen === 'duel') {
+  } else if (kiosk.screen === 'play' || kiosk.screen === 'duel' || (kiosk.screen === 'practice' && !buttonAt(event))) {
     tapCourt(event);
   } else {
     kiosk = touchKiosk(kiosk);
@@ -228,6 +247,24 @@ function finish() {
   arrived = 0;
 }
 
+/** Straight into another game, with no practice: whoever asks for this has just played. */
+function replay() {
+  const { screen } = kiosk;
+  if (screen !== 'board' && screen !== 'winner') return;
+  sound.begin();
+  kiosk = (screen === 'winner' ? startDuel : startPlay)(newSeed(), hand);
+  arrived = 0;
+}
+
+/** Everybody who finishes a play helps Pip grow. */
+function feedPip() {
+  grownFrom = storage.growth.xp;
+  cheered = false;
+  const { summary, winner } = kiosk;
+  if (summary) storage.feed(xpFor(summary.score, summary.stars));
+  else if (winner) storage.feed(xpFor((winner.scores[0] + winner.scores[1]) / 2, 0));
+}
+
 function buildKeys() {
   const keys = byId('keys');
   for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
@@ -246,14 +283,19 @@ function buildKeys() {
 }
 
 byId('play').addEventListener('click', () => begin());
-byId('pair').addEventListener('click', () => begin(startDuel));
+byId('pair').addEventListener('click', () => begin('duel'));
 byId('watch').addEventListener('click', () => {
   if (!openCrowd()) write(byId('watch'), 'Allow pop-ups, then press again');
 });
+onPress(byId('skip-practice'), goOn);
+onPress(byId('go'), goOn);
+onPress(byId('practise'), practiseAgain);
 onPress(byId('save'), save);
 onPress(byId('skip'), finish);
 onPress(byId('next'), finish);
 onPress(byId('again'), finish);
+onPress(byId('more'), replay);
+onPress(byId('rematch'), replay);
 
 addEventListener('keydown', (event) => {
   if (document.querySelector('dialog[open]')) return;
@@ -294,12 +336,13 @@ function drawHud(view) {
     drawPromptForTwo(view, view.duel);
     return;
   }
+  const practice = kiosk.screen === 'practice';
   const round = byId('round');
-  const roundKey = String(view.round);
+  const roundKey = practice ? 'practice' : String(view.round);
   if (round.dataset.round !== roundKey) {
     round.dataset.round = roundKey;
     const label = document.createElement('div');
-    write(label, `Round ${view.round + 1} of ${view.rounds}`);
+    write(label, practice ? 'Practice' : `Level ${view.round + 1} of ${view.rounds}`);
     const pips = document.createElement('div');
     pips.className = 'rounds';
     pips.append(...Array.from({ length: view.rounds }, (_, i) => {
@@ -309,13 +352,13 @@ function drawHud(view) {
       pip.classList.toggle('double', i === view.rounds - 1);
       return pip;
     }));
-    round.replaceChildren(label, pips);
+    round.replaceChildren(label, ...(practice ? [] : [pips]));
   }
   // The new points are added when the verdict lands, not before.
   const pending = view.reveal && view.reveal.clock < REVEAL.verdict ? view.reveal.points : 0;
   const score = view.score - pending;
-  write(byId('score'), formatScore(score));
-  write(byId('rival'), chaseText(shortBoard(handNow()), score));
+  write(byId('score'), practice ? '' : formatScore(score));
+  write(byId('rival'), practice ? '' : chaseText(shortBoard(handNow()), score));
 
   const prompt = byId('prompt');
   const { text, kind } = promptFor(view);
@@ -329,12 +372,23 @@ function drawHud(view) {
   }
 }
 
+/** What there is to win as a level opens. @param {import('../core/view.js').View} view */
+function stakes(view) {
+  if (view.gold) return `Golden level! ${SCORING.gold} extra if you score`;
+  if (view.streak >= 1) return `${view.streak === 1 ? 'One good call' : `${view.streak} in a row`}. Next one adds ${SCORING.streakStep * view.streak}`;
+  return view.weight === 2 ? view.hint : 'Get ready';
+}
+
 /**
  * @param {import('../core/view.js').View} view
  * @returns {{text: string, kind: number | null}}
  */
 function promptFor(view) {
   const noted = performance.now() < note.until;
+  // In practice the sign says what to do, so up here is only what a tap needs in answer.
+  if (kiosk.screen === 'practice' && ['intro', 'watch', 'closing'].includes(view.phase)) {
+    return { text: noted && note.early ? 'Wait for the clouds' : '', kind: null };
+  }
   switch (view.phase) {
     case 'cover':
       // Whatever else there is to say, this is the only place that names the runner.
@@ -343,6 +397,9 @@ function promptFor(view) {
       return { text: (view.call ? 'Locked in.' : 'Too late.') + (link.connected ? ' The crowd can see it' : ''), kind: null };
     case 'reveal':
       return { text: `There is the ${kindName(view.target ?? 0)}`, kind: view.target };
+    case 'intro':
+      // The sign below says what is new; the last round has its own.
+      return { text: noted && note.early ? 'Wait for the clouds' : stakes(view), kind: null };
     default:
       return { text: noted && note.early ? 'Wait for the clouds' : view.hint, kind: null };
   }
@@ -398,10 +455,47 @@ function drawTotal(score, rank) {
   counted = step;
 }
 
+/** @param {HTMLElement} holder @param {number} along 0 to 1 */
+function fillBar(holder, along) {
+  const bar = holder.querySelector('.bar i');
+  if (bar instanceof HTMLElement) bar.style.transform = `scaleX(${along.toFixed(3)})`;
+}
+
+/**
+ * How Pip is doing. After a play the bar fills in front of the player, and a new level gets a fanfare.
+ * @param {HTMLElement} box
+ * @param {number} shown seconds since the play ended, or Infinity to show things as they stand
+ */
+function drawGrowth(box, shown) {
+  const { xp, days } = storage.growth;
+  const along = calm ? 1 : Math.min(1, Math.max(0, (shown - COUNT.to) / 1.2));
+  const now = levelOf(Math.round(grownFrom + (xp - grownFrom) * along));
+  const before = levelOf(grownFrom);
+  const risen = shown !== Infinity && now.level > before.level;
+  const dressed = risen && now.outfit !== before.outfit;
+  const part = (/** @type {string} */ name) => /** @type {HTMLElement} */ (box.querySelector(`.${name}`));
+  drawPip(part('who'), risen ? 'wow' : 'happy', now.outfit);
+  write(part('level'), risen ? `Pip is level ${now.level}!` : `Pip, level ${now.level}`);
+  write(part('soon'), dressed ? 'Look what Pip is wearing!'
+    : days >= 2 && shown === Infinity ? `Day ${days} in a row. ${now.left} to level ${now.level + 1}`
+      : now.next ? `Level ${now.next.level}: ${now.next.name}` : `${now.left} to level ${now.level + 1}`);
+  fillBar(box, now.along);
+  box.classList.toggle('risen', risen);
+  if (risen && !cheered) {
+    cheered = true;
+    sound.levelUp();
+  }
+}
+
 function drawResult() {
   const { summary, name, refused } = kiosk;
   if (!summary) return;
-  const { best, averageMiss } = summary;
+  const { best } = summary;
+  const ladder = rankOf(summary.score);
+  write(byId('title'), `${ladder.name}, ${summary.stars} of ${kiosk.session.results.length * 3} stars`);
+  fillBar(byId('ladder'), calm || kiosk.shown > COUNT.to ? ladder.along : 0);
+  write(byId('to-go'), ladder.next ? `${formatScore(ladder.left)} more for ${ladder.next}` : 'The highest rank there is');
+  drawGrowth(byId('growth'), kiosk.shown);
   const rank = rankFor(storage.board, summary.pointer, summary.score);
   drawTotal(summary.score, rank);
   const above = rank > 1 ? topEntries(storage.board, summary.pointer)[rank - 2].score - summary.score : 0;
@@ -413,7 +507,6 @@ function drawResult() {
   write(byId('best'), best
     ? `Best call ${formatScore(best.points)}, ${formatMetres(best.miss)} off`
     : 'No calls scored this time');
-  write(byId('average'), averageMiss === null ? 'No calls made' : `Average miss ${formatMetres(averageMiss)}`);
   write(byId('ask'), refused ? 'Not that one. Try other letters' : 'Three letters for the board');
   byId('entry').classList.toggle('refused', refused);
   [...byId('name').children].forEach((slot, i) => {
@@ -436,7 +529,8 @@ function drawBoard() {
 /** @param {import('../core/view.js').View} view */
 function playSounds(view) {
   if (kiosk.screen !== 'result') counted = -1;
-  if (kiosk.screen !== 'play' && kiosk.screen !== 'duel') {
+  const practice = kiosk.screen === 'practice';
+  if (!practice && kiosk.screen !== 'play' && kiosk.screen !== 'duel') {
     if (kiosk.screen === 'winner' && heardKey) sound.total(kiosk.winner?.winner !== null);
     heardKey = '';
     return;
@@ -451,17 +545,22 @@ function playSounds(view) {
     else sound.climb(1 + step * 0.25);
   }
   tick = step;
-  const late = warningStep(view);
+  const late = practice ? -1 : warningStep(view);
   if (late > hurried) sound.hurry(late);
   hurried = late;
   if (key === heardKey) return;
   heardKey = key;
+  if (view.phase === 'intro' && view.gold && !practice) sound.gold();
   if (view.phase === 'intro' && (view.weight === 2 || (view.duel && view.round === view.rounds - 1))) sound.finale();
   if (view.phase === 'change' && !view.gap) sound.change();
   if (view.phase === 'closing') sound.close();
   if (view.gap) sound.part();
   if (view.phase === 'reveal' && !verdictDue) sound.clear();
-  if (verdictDue && view.reveal) sound.verdict(view.reveal.grade.id);
+  if (verdictDue && view.reveal) {
+    sound.verdict(view.reveal.grade.id);
+    sound.stars(view.reveal.stars);
+    if (view.reveal.streak >= 2) sound.streak(view.reveal.streak);
+  }
   if (verdictDue && both) sound.verdict(both.calls.reduce((a, b) => (b.points > a.points ? b : a)).grade.id);
 }
 
@@ -520,18 +619,28 @@ function offerCrowd() {
   byId('watch-note').hidden = !wanted || !alone;
 }
 
+/** Where the practice runner is under the clouds. Only for the player's own window, and only in practice. */
+function whereNow() {
+  const { runners, target } = currentRound(kiosk.session);
+  return kiosk.session.phase === 'cover' ? runnerAt(runners[target], SEEN + kiosk.session.clock) : null;
+}
+
 /** @param {number} now */
 function draw(now) {
   const view = viewOf('player');
-  const inPlay = kiosk.screen === 'play' || kiosk.screen === 'duel' ? view : null;
+  const practice = kiosk.screen === 'practice';
+  const inPlay = practice || kiosk.screen === 'play' || kiosk.screen === 'duel' ? view : null;
   showScreen(kiosk.screen);
   const party = kiosk.winner ? (kiosk.winner.winner === null ? 0 : kiosk.shown) : isNewBest() ? kiosk.shown - COUNT.to : 0;
   arena.draw(kiosk.screen === 'attract' ? view : inPlay, now, party);
   drawPlates(inPlay);
   drawTurn(inPlay);
   drawBoth(inPlay, frame.court);
-  drawVerdict(inPlay, frame.court);
-  drawFuse(inPlay);
+  const { outfit } = levelOf(storage.growth.xp);
+  dressPip(outfit);
+  drawCoach(inPlay, { practice, next: kiosk.next, outfit, truth: practice ? whereNow() : null }, frame.court);
+  drawVerdict(inPlay, frame.court, practice ? byId('coach').offsetHeight : 0);
+  drawFuse(practice ? null : inPlay);
   drawFinale(inPlay);
   if (inPlay) drawHud(inPlay);
   if (kiosk.screen === 'result') drawResult();
@@ -542,6 +651,7 @@ function draw(now) {
     fillBoard(byId('top-mouse'), shortBoard('mouse'), { empty });
     fillBoard(byId('top-touch'), shortBoard('touch'), { empty });
     offerCrowd();
+    drawGrowth(byId('nest'), Infinity);
   }
   const left = warningFor(kiosk, storage.settings.idleLimit);
   byId('warning').hidden = left === null;
@@ -564,6 +674,7 @@ everyFrame((seconds, now) => {
   kiosk = advanceKiosk(kiosk, seconds * speed, {
     crowd: link.connected, idleLimit: storage.settings.idleLimit, newSeed,
   });
+  if (kiosk.screen !== before && (kiosk.screen === 'result' || kiosk.screen === 'winner')) feedPip();
   arrived = kiosk.screen === stage.dataset.screen ? arrived + seconds * speed : 0;
   if (kiosk.screen === 'attract' && (before !== 'attract' || kiosk.session.clock === 0)) {
     storage.turnDay();
