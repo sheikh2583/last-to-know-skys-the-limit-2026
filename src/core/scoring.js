@@ -57,15 +57,15 @@ export function rewardFor({ miss, multiplier, weight, run, gold }) {
   if (miss === null) return { points: 0, stars: 0, bonuses: [] };
   const plain = pointsFor(miss, multiplier, weight);
   /** @type {Bonus[]} */
-  const extra = [
-    ...(run >= 2 ? [{ id: /** @type {const} */ ('streak'), points: SCORING.streakStep * (run - 1) }] : []),
-    ...(gold && plain > 0 ? [{ id: /** @type {const} */ ('gold'), points: SCORING.gold }] : []),
-  ];
+  const extra = [];
+  if (run >= 2) extra.push({ id: 'streak', points: SCORING.streakStep * (run - 1) });
+  if (gold && plain > 0) extra.push({ id: 'gold', points: SCORING.gold });
+  /** The bullseye is part of the plain points already; it is listed so the player sees it. @type {Bonus[]} */
+  const bullseye = miss <= SCORING.deadOn ? [{ id: 'bullseye', points: SCORING.bonus * weight }] : [];
   return {
     points: extra.reduce((sum, { points }) => sum + points, plain),
     stars: starsFor(closenessAt(miss) * multiplier),
-    // The bullseye is part of the plain points already; it is listed so the player sees it.
-    bonuses: [...(miss <= SCORING.deadOn ? [{ id: /** @type {const} */ ('bullseye'), points: SCORING.bonus * weight }] : []), ...extra],
+    bonuses: [...bullseye, ...extra],
   };
 }
 
